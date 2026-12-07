@@ -1,0 +1,2832 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>노션 스타일 외국어 학습 · 에빙하우스 망각곡선 복습 매니저</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      background-color: #ffffff;
+      color: #37352f;
+    }
+    .notion-sidebar {
+      background-color: #f7f7f5;
+      border-right: 1px solid #ededeb;
+    }
+    .notion-hover:hover {
+      background-color: rgba(55, 53, 47, 0.06);
+    }
+    .notion-active {
+      background-color: rgba(55, 53, 47, 0.08);
+      font-weight: 600;
+    }
+    .notion-border {
+      border-color: #e9e9e7;
+    }
+    /* 영단어 교재 한 칸 건너 다른 색 (Zebra Striping) */
+    .vocab-row-even {
+      background-color: #eff6ff !important; /* 부드러운 스카이 블루 */
+    }
+    .vocab-row-odd {
+      background-color: #fefce8 !important; /* 부드러운 크림 옐로우 */
+    }
+    .vocab-row-even:hover {
+      background-color: #dbeafe !important;
+    }
+    .vocab-row-odd:hover {
+      background-color: #fef08a !important;
+    }
+    /* Alt theme option for vocab zebra */
+    .vocab-mint-even {
+      background-color: #ecfdf5 !important;
+    }
+    .vocab-mint-odd {
+      background-color: #f5f3ff !important;
+    }
+    .vocab-mint-even:hover {
+      background-color: #d1fae5 !important;
+    }
+    .vocab-mint-odd:hover {
+      background-color: #ede9fe !important;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #d3d1cb;
+      border-radius: 3px;
+    }
+    .step-chip {
+      transition: all 0.15s ease;
+    }
+    .step-chip:hover {
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Mobile Top Bar -->
+  <header class="lg:hidden flex items-center justify-between px-4 py-3 border-b notion-border bg-[#f7f7f5] sticky top-0 z-30">
+    <div class="flex items-center gap-2">
+      <button id="mobileMenuBtn" class="p-1.5 rounded hover:bg-black/5" aria-label="메뉴 열기">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <span class="font-semibold text-sm">📚 외국어 에빙하우스 노션</span>
+    </div>
+    <button id="mobileAddBtn" class="px-2.5 py-1.5 bg-[#2383e2] text-white text-xs font-medium rounded-md">+ 학습 추가</button>
+  </header>
+
+  <!-- Sidebar Overlay (Mobile) -->
+  <div id="sidebarOverlay" class="fixed inset-0 bg-black/30 z-40 hidden lg:hidden"></div>
+
+  <!-- Notion Left Sidebar -->
+  <aside id="sidebar" class="notion-sidebar fixed lg:sticky top-0 left-0 h-screen w-64 shrink-0 z-50 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+    <div class="p-3 overflow-y-auto custom-scrollbar flex-1">
+      <!-- Workspace Header -->
+      <div class="flex items-center justify-between px-2 py-2 mb-2 rounded-md">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-6 h-6 rounded bg-[#37352f] text-white text-xs font-bold flex items-center justify-center shrink-0">N</span>
+          <div class="truncate">
+            <div class="text-sm font-semibold truncate">외국어 학습 스튜디오</div>
+            <div class="text-[11px] text-[#787774]">Ebbinghaus Notion OS</div>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="lg:hidden p-1 rounded hover:bg-black/5">✕</button>
+      </div>
+
+      <!-- Navigation Views -->
+      <div class="space-y-0.5 mb-5">
+        <div class="px-2 py-1 text-[11px] font-semibold text-[#787774] uppercase tracking-wider">워크스페이스</div>
+        <button data-view="today" class="nav-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-sm notion-hover text-left">
+          <span class="flex items-center gap-2"><span>🎯</span> 오늘의 복습</span>
+          <span id="todayBadgeCount" class="text-[11px] px-1.5 py-0.5 rounded-full bg-[#eb5757]/10 text-[#eb5757] font-semibold">0</span>
+        </button>
+        <button data-view="database" class="nav-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-sm notion-hover text-left">
+          <span class="flex items-center gap-2"><span>🗂️</span> 전체 학습 DB</span>
+          <span id="totalBadgeCount" class="text-[11px] text-[#787774]">0</span>
+        </button>
+        <button data-view="guide" class="nav-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-sm notion-hover text-left">
+          <span>🧩</span> 노션 DB·수식 가이드
+        </button>
+      </div>
+
+      <!-- Textbooks Filter -->
+      <div class="space-y-0.5">
+        <div class="flex items-center justify-between px-2 py-1">
+          <span class="text-[11px] font-semibold text-[#787774] uppercase tracking-wider">내 교재 목록</span>
+          <button id="openBookModalBtn" class="text-xs text-[#2383e2] hover:underline font-medium">+ 교재</button>
+        </div>
+        <button data-book="all" class="book-filter-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-sm notion-hover text-left">
+          <span class="flex items-center gap-2"><span>📚</span> 전체 교재 보기</span>
+        </button>
+        <div id="sidebarBookList" class="space-y-0.5 mt-1"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Simulation & Settings -->
+    <div class="p-3 border-t notion-border bg-[#f1f1ef] space-y-2.5">
+      <div>
+        <div class="flex items-center justify-between text-[11px] font-semibold text-[#787774] mb-1">
+          <span>📅 기준 날짜 (시뮬레이터)</span>
+          <button id="resetTodayBtn" class="text-[#2383e2] hover:underline">오늘로</button>
+        </div>
+        <div class="flex items-center gap-1">
+          <input id="simDateInput" type="date" class="flex-1 text-xs px-2 py-1 rounded border notion-border bg-white focus:outline-none focus:ring-1 focus:ring-[#2383e2]" />
+          <button id="nextDayBtn" title="하루 넘겨서 미학습 자동 순연 테스트" class="px-2 py-1 text-xs font-medium bg-white border notion-border rounded hover:bg-black/5 shrink-0">+1일</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-[#37352f] font-medium">미학습 시 자동 +1일 순연</span>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input id="autoShiftToggle" type="checkbox" class="sr-only peer" checked />
+          <div class="w-8 h-4.5 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-[#2383e2]"></div>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 pt-1 border-t notion-border">
+        <button id="exportBackupBtn" type="button" class="px-2 py-1.5 text-[11px] font-medium bg-white border notion-border rounded hover:bg-black/5 text-center">💾 백업 저장</button>
+        <label class="px-2 py-1.5 text-[11px] font-medium bg-white border notion-border rounded hover:bg-black/5 text-center cursor-pointer">
+          📂 백업 열기
+          <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-0.5">
+        <button id="resetDemoBtn" class="text-[11px] text-[#787774] hover:text-[#37352f] py-1 text-left">↺ 샘플 데이터 초기화</button>
+        <button id="clearAllBtn" class="text-[11px] text-[#eb5757] hover:underline py-1 text-right">🗑️ 전체 비우기</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Notion Canvas -->
+  <main class="flex-1 min-w-0 bg-white flex flex-col">
+    <!-- Notion Page Cover & Header -->
+    <div class="border-b notion-border">
+      <div class="h-16 sm:h-20 bg-gradient-to-r from-[#eef6ff] via-[#f7f6f3] to-[#fef9e7] relative">
+        <div class="max-w-6xl mx-auto px-4 sm:px-8 h-full flex items-end justify-between pb-2">
+          <span class="text-xs text-[#787774] bg-white/80 backdrop-blur px-2 py-0.5 rounded border notion-border">
+            에빙하우스 복습 주기: <strong>1시간 → 1일 → 3일 → 7일 → 15일 → 30일</strong>
+          </span>
+          <div class="hidden sm:flex items-center gap-2">
+            <span class="text-xs text-[#787774]">영단어 줄무늬 테마:</span>
+            <select id="zebraThemeSelect" class="text-xs bg-white border notion-border rounded px-2 py-0.5 focus:outline-none">
+              <option value="blue-yellow">스카이블루 ↔ 크림옐로우</option>
+              <option value="mint-lavender">민트그린 ↔ 라벤더</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="max-w-6xl mx-auto px-4 sm:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span id="pageIcon" class="text-3xl">🎯</span>
+            <h1 id="pageTitle" class="text-2xl sm:text-3xl font-bold tracking-tight text-[#37352f]">오늘의 복습 대시보드</h1>
+          </div>
+          <p id="pageSubtitle" class="text-sm text-[#787774] mt-1">
+            미완료된 지난 복습은 자동으로 +1일씩 순연되며, 영단어 교재는 시인성을 위해 한 칸 건너 다른 색으로 구분됩니다.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="openAiSettingsBtn" class="px-3 py-1.5 text-xs font-medium border border-purple-200 bg-purple-50/70 text-purple-700 rounded-md hover:bg-purple-100 flex items-center gap-1.5">
+            <span>✨</span> AI 자동요약 설정 <span id="aiKeyStatusDot" class="w-2 h-2 rounded-full bg-gray-300"></span>
+          </button>
+          <button id="applyAutoShiftNowBtn" class="px-3 py-1.5 text-xs font-medium border notion-border rounded-md hover:bg-[#f7f7f5] flex items-center gap-1.5">
+            <span>🔄</span> 미완료 일정 +1일 점검
+          </button>
+          <button id="openStudyModalBtn" class="px-3.5 py-1.5 text-xs sm:text-sm font-medium bg-[#2383e2] hover:bg-[#1a6fc4] text-white rounded-md shadow-sm flex items-center gap-1.5">
+            <span>+</span> 새 학습 기록 추가
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div id="mainContent" class="max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 flex-1"></div>
+  </main>
+
+  <!-- Modal: Add Study Entry -->
+  <div id="studyModal" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-5 border notion-border">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-bold">📝 새 학습 기록 추가</h2>
+        <button id="closeStudyModal" class="text-[#787774] hover:text-[#37352f]">✕</button>
+      </div>
+      <form id="studyForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-[#787774] mb-1">교재 선택</label>
+          <select id="studyBookSelect" required class="w-full text-sm px-3 py-2 border notion-border rounded-md focus:outline-none focus:ring-2 focus:ring-[#2383e2]"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#787774] mb-1">학습 단원 / 범위</label>
+          <input id="studyTitleInput" type="text" required placeholder="예: Day 07 - 비즈니스 필수 어휘 40개" class="w-full text-sm px-3 py-2 border notion-border rounded-md focus:outline-none focus:ring-2 focus:ring-[#2383e2]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#787774] mb-1">학습 시작 일시 (1시간 후 복습 계산 기준)</label>
+          <input id="studyStartInput" type="datetime-local" required class="w-full text-sm px-3 py-2 border notion-border rounded-md focus:outline-none focus:ring-2 focus:ring-[#2383e2]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#787774] mb-1">메모 (선택)</label>
+          <input id="studyMemoInput" type="text" placeholder="예: 헷갈린 단어 5개 별표" class="w-full text-sm px-3 py-2 border notion-border rounded-md focus:outline-none focus:ring-2 focus:ring-[#2383e2]" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-[#37352f] cursor-pointer select-none">
+          <input id="studyOpenAfterSave" type="checkbox" checked class="rounded text-[#2383e2]" />
+          <span>저장 후 바로 <strong>동영상·MP3·단어 등록 페이지</strong> 열기</span>
+        </label>
+        <div class="bg-[#f7f7f5] p-3 rounded-md text-xs text-[#787774]">
+          저장 즉시 <strong class="text-[#37352f]">1시간 후 · 1일 · 3일 · 7일 · 15일 · 30일</strong> 복습 일정이 자동 생성됩니다.
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelStudyModal" class="px-3 py-1.5 text-sm border notion-border rounded-md hover:bg-[#f7f7f5]">취소</button>
+          <button type="submit" class="px-4 py-1.5 text-sm bg-[#2383e2] text-white font-medium rounded-md hover:bg-[#1a6fc4]">학습 시작 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Textbook -->
+  <div id="bookModal" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-5 border notion-border">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-bold">📚 새 외국어 교재 등록</h2>
+        <button id="closeBookModal" class="text-[#787774] hover:text-[#37352f]">✕</button>
+      </div>
+      <form id="bookForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-[#787774] mb-1">교재 이름</label>
+          <input id="bookNameInput" type="text" required placeholder="예: 경선식 영단어 초스피드" class="w-full text-sm px-3 py-2 border notion-border rounded-md focus:outline-none focus:ring-2 focus:ring-[#2383e2]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#787774] mb-1">언어 / 과목</label>
+            <input id="bookLangInput" type="text" required value="영어" class="w-full text-sm px-3 py-2 border notion-border rounded-md focus:outline-none focus:ring-2 focus:ring-[#2383e2]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#787774] mb-1">아이콘 (이모지)</label>
+            <input id="bookIconInput" type="text" required value="📘" class="w-full text-sm px-3 py-2 border notion-border rounded-md focus:outline-none focus:ring-2 focus:ring-[#2383e2]" />
+          </div>
+        </div>
+        <div class="p-3 rounded-lg border border-blue-200 bg-blue-50/60">
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="bookIsVocabInput" type="checkbox" checked class="mt-0.5 rounded text-[#2383e2]" />
+            <div>
+              <div class="text-sm font-semibold text-[#37352f]">한 칸 건너 다른 색(줄무늬) 적용 (영단어·강의 추천)</div>
+              <div class="text-xs text-[#787774]">체크하면 목록과 단어장이 <strong>한 칸 건너 다른 색</strong>으로 구분되어 헷갈리지 않습니다.</div>
+            </div>
+          </label>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelBookModal" class="px-3 py-1.5 text-sm border notion-border rounded-md hover:bg-[#f7f7f5]">취소</button>
+          <button type="submit" class="px-4 py-1.5 text-sm bg-[#2383e2] text-white font-medium rounded-md hover:bg-[#1a6fc4]">교재 추가</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notion-style Side Peek Page Drawer (단원별 학습 내용 & 단어장 DB) -->
+  <div id="itemDrawerOverlay" class="fixed inset-0 bg-black/30 z-50 hidden justify-end">
+    <div id="itemDrawerPanel" class="bg-white w-full max-w-2xl h-full shadow-2xl border-l notion-border flex flex-col overflow-hidden">
+      <!-- Drawer Top Bar -->
+      <div class="px-5 py-3 border-b notion-border bg-[#f7f7f5] flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="drawerBookBadge" class="text-xs px-2 py-0.5 rounded bg-white border notion-border font-medium shrink-0"></span>
+          <span class="text-xs text-[#787774] truncate">노션 페이지 상세 보기</span>
+        </div>
+        <button id="closeItemDrawer" class="px-2 py-1 text-xs rounded hover:bg-black/5 text-[#787774] hover:text-[#37352f]">닫기 ✕</button>
+      </div>
+
+      <!-- Drawer Scrollable Body -->
+      <div class="flex-1 overflow-y-auto custom-scrollbar p-5 sm:p-7 space-y-6">
+        <!-- Title & Meta -->
+        <div>
+          <h2 id="drawerItemTitle" class="text-xl sm:text-2xl font-bold text-[#37352f]"></h2>
+          <div id="drawerItemMeta" class="text-xs text-[#787774] mt-1.5 flex flex-wrap items-center gap-2"></div>
+          <div id="drawerStepsBar" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mt-4"></div>
+        </div>
+
+        <!-- Section 1: 유튜브 & 내 컴퓨터 동영상 강의 + 스크립트 (최상단 배치) -->
+        <section class="p-4 rounded-xl border notion-border bg-[#f7f7f5]/50 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold flex items-center gap-1.5"><span>🎬</span> 유튜브 · 동영상 강의 & 스크립트</h3>
+              <p class="text-[11px] text-[#787774] mt-0.5">모르는 내용은 먼저 영상을 보며 설명을 듣고, 아래 AI 요약·타임라인 버튼으로 핵심을 정리하세요.</p>
+            </div>
+            <label class="px-3 py-1.5 text-xs bg-[#37352f] hover:bg-black text-white rounded-md font-medium cursor-pointer inline-flex items-center gap-1.5 shrink-0 self-start sm:self-auto">
+              <span>+ 컴퓨터 영상 추가</span>
+              <input id="drawerVideoFileInput" type="file" accept="video/*,.mp4,.webm,.mov,.m4v" multiple class="hidden" />
+            </label>
+          </div>
+
+          <!-- YouTube / Lecture URL Input -->
+          <form id="drawerYoutubeForm" class="flex flex-col sm:flex-row gap-2">
+            <input id="drawerYoutubeUrlInput" type="text" placeholder="유튜브 · 구글 드라이브 · 영상 주소(URL)나 임베드 코드 붙여넣기" class="flex-1 text-xs px-3 py-2 border notion-border rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#2383e2]" />
+            <input id="drawerYoutubeTitleInput" type="text" placeholder="영상 제목 (선택)" class="sm:w-40 text-xs px-3 py-2 border notion-border rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#2383e2]" />
+            <button type="submit" class="px-3 py-2 text-xs bg-[#eb5757] hover:bg-red-600 text-white font-medium rounded-md shrink-0">+ 링크 추가</button>
+          </form>
+
+          <!-- Video Player Box (YouTube iframe or Local Video) -->
+          <div id="drawerVideoPlayerBox" class="hidden p-3 rounded-lg bg-white border notion-border space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div id="drawerVideoNowTitle" class="text-xs font-semibold text-[#37352f] truncate"></div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <select id="drawerVideoSpeed" class="hidden text-[11px] border notion-border rounded px-1.5 py-0.5 bg-[#f7f7f5]">
+                  <option value="0.75">0.75x</option>
+                  <option value="0.9">0.9x</option>
+                  <option value="1" selected>1.0x</option>
+                  <option value="1.25">1.25x</option>
+                  <option value="1.5">1.5x</option>
+                </select>
+                <a id="drawerVideoExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] px-2 py-0.5 rounded border notion-border bg-[#f7f7f5] hover:bg-black/5 text-[#2383e2]">새 탭에서 열기 ↗</a>
+              </div>
+            </div>
+            <!-- Clean YouTube Preview Card (avoids immediate Error 153 in restricted previews) -->
+            <div id="drawerYoutubePreviewCard" class="hidden relative aspect-video min-h-[200px] w-full rounded-lg overflow-hidden bg-[#181818] text-white">
+              <img id="drawerYoutubeThumb" src="" alt="유튜브 썸네일" class="w-full h-full object-cover opacity-80" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-4 gap-2.5">
+                <div id="drawerYoutubeCardTitle" class="text-sm font-bold line-clamp-2"></div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <a id="drawerYoutubeWatchDirectBtn" href="#" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 text-xs font-semibold bg-[#ff0000] hover:bg-red-600 text-white rounded-md inline-flex items-center gap-1.5 shadow">
+                    <span>▶</span> YouTube에서 바로 보기 ↗
+                  </a>
+                  <button id="drawerYoutubeTryEmbedBtn" type="button" class="px-3 py-1.5 text-xs font-medium bg-white/20 hover:bg-white/30 backdrop-blur text-white rounded-md border border-white/30">
+                    화면 안에서 재생 시도
+                  </button>
+                </div>
+                <div class="text-[11px] text-white/75">미리보기 화면에서는 유튜브 보안 정책(153 오류)으로 내장 재생이 차단될 수 있으며, 파일 저장 후 브라우저/웹에서 열면 화면 내 재생이 정상 작동합니다.</div>
+              </div>
+            </div>
+            <div id="drawerYoutubeFrameWrap" class="hidden aspect-video min-h-[220px] sm:min-h-[300px] w-full rounded-lg overflow-hidden bg-black">
+              <iframe id="drawerYoutubeIframe" class="w-full h-full" src="" title="YouTube video player" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+            </div>
+            <video id="drawerLocalVideoEl" controls class="hidden w-full max-h-72 rounded-lg bg-black"></video>
+            <div id="drawerVideoFallbackNote" class="hidden p-3 rounded-lg bg-[#f7f7f5] border notion-border text-xs text-[#787774] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span>해당 사이트나 영상이 외부 화면 내 재생(임베드)을 제한하는 경우 아래 버튼으로 새 창에서 바로 시청하세요.</span>
+              <a id="drawerVideoFallbackBtn" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-[#2383e2] text-white rounded-md font-medium shrink-0 text-center">새 창에서 영상 보기 ↗</a>
+            </div>
+          </div>
+
+          <!-- Saved Video / Link List -->
+          <div id="drawerVideoList" class="space-y-1.5"></div>
+
+          <!-- Script / Transcript Copy-Paste Area + AI Timeline/Summary Tools -->
+          <div class="pt-2 border-t notion-border">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label for="drawerScriptInput" class="text-xs font-semibold text-[#37352f] flex items-center gap-1">
+                <span>📜</span> 영상 스크립트 / 자막 복사·기록란
+              </label>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="aiSummarizeScriptBtn" type="button" class="px-2.5 py-1 text-[11px] bg-gradient-to-r from-[#6e56cf] to-[#2383e2] text-white rounded hover:opacity-90 font-medium">✨ AI 타임라인·요약 정리</button>
+                <button id="drawerOpenAiSettingsBtn" type="button" class="px-2 py-1 text-[11px] border border-purple-200 bg-purple-50 text-purple-700 rounded hover:bg-purple-100 font-medium" title="Gemini API 키 입력/변경">⚙️ API 키</button>
+                <button id="copyAiPromptBtn" type="button" class="px-2 py-1 text-[11px] border border-purple-200 bg-purple-50 text-purple-700 rounded hover:bg-purple-100 font-medium" title="Gemini에 바로 붙여넣어 영상 타임라인·요약을 요청할 프롬프트 복사">🤖 AI 질문 복사</button>
+                <button id="copyDrawerScriptBtn" type="button" class="px-2 py-1 text-[11px] border notion-border rounded bg-white hover:bg-black/5">📋 전체 복사</button>
+                <button id="saveDrawerScriptBtn" type="button" class="px-2.5 py-1 text-[11px] bg-[#2383e2] text-white rounded hover:bg-[#1a6fc4] font-medium">스크립트 저장</button>
+              </div>
+            </div>
+            <textarea id="drawerScriptInput" rows="4" placeholder="유튜브 스크립트(자막)나 강의 내용을 붙여넣은 뒤 '✨ AI 타임라인·요약 정리'를 누르면 아래 학습 노트에 타임라인과 핵심 요약이 자동 정리됩니다." class="w-full text-xs p-2.5 rounded-lg border notion-border bg-white focus:outline-none focus:ring-2 focus:ring-[#2383e2] leading-relaxed"></textarea>
+          </div>
+        </section>
+
+        <!-- Section 2: 학습 내용 & 핵심 노트 (영상 아래 배치) -->
+        <section class="p-4 rounded-xl border notion-border bg-[#f7f7f5]/50">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h3 class="text-sm font-bold flex items-center gap-1.5"><span>📝</span> 학습 내용 & 핵심 노트</h3>
+              <p class="text-[11px] text-[#787774]">위 영상의 AI 타임라인·요약 결과나 문법·회화 포인트를 정리해 두세요.</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="dedupeDrawerNotesBtn" type="button" class="px-2 py-1 text-xs border notion-border bg-white rounded hover:bg-black/5 text-[#37352f]" title="노트에 중복으로 들어간 내용 정리">🧹 중복 삭제</button>
+              <button id="clearDrawerNotesBtn" type="button" class="px-2 py-1 text-xs border notion-border bg-white rounded hover:bg-red-50 text-[#787774] hover:text-red-600">비우기</button>
+              <button id="saveDrawerNotesBtn" class="px-2.5 py-1 text-xs bg-[#2383e2] text-white rounded hover:bg-[#1a6fc4] font-medium">노트 저장</button>
+            </div>
+          </div>
+          <textarea id="drawerNotesInput" rows="6" placeholder="문법 포인트, 영상 타임라인 요약, 복습할 핵심 내용을 자유롭게 기록하세요. ([01:25] 형태로 시간을 적으면 아래에서 클릭해 해당 영상 구간으로 바로 이동합니다)" class="w-full text-sm p-3 rounded-lg border notion-border bg-white focus:outline-none focus:ring-2 focus:ring-[#2383e2] leading-relaxed"></textarea>
+          <div id="drawerTimelineChipsBox" class="hidden mt-3 pt-2.5 border-t notion-border">
+            <div class="text-[11px] font-semibold text-[#787774] mb-1.5">⏱️ 클릭해서 영상 해당 시간으로 바로 이동</div>
+            <div id="drawerTimelineChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </section>
+
+        <!-- Section 1.5: 원어민 발음 MP3 오디오 플레이어 -->
+        <section class="p-4 rounded-xl border notion-border bg-[#f7f7f5]/50">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold flex items-center gap-1.5"><span>🎧</span> 원어민 발음 MP3 오디오</h3>
+              <p class="text-[11px] text-[#787774] mt-0.5">출판사에서 받은 MP3 파일을 올려두고 배속·반복으로 들으며 학습하세요.</p>
+            </div>
+            <label class="px-3 py-1.5 text-xs bg-[#37352f] hover:bg-black text-white rounded-md font-medium cursor-pointer inline-flex items-center gap-1.5 shrink-0 self-start sm:self-auto">
+              <span>+ MP3 파일 추가</span>
+              <input id="drawerAudioFileInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" multiple class="hidden" />
+            </label>
+          </div>
+
+          <div id="drawerAudioPlayerBox" class="hidden mb-3 p-3 rounded-lg bg-white border notion-border space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div id="drawerNowPlayingTitle" class="text-xs font-semibold text-[#37352f] truncate">재생 중인 파일 없음</div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <select id="drawerAudioSpeed" class="text-[11px] border notion-border rounded px-1.5 py-0.5 bg-[#f7f7f5]">
+                  <option value="0.75">0.75x</option>
+                  <option value="0.9">0.9x</option>
+                  <option value="1" selected>1.0x</option>
+                  <option value="1.25">1.25x</option>
+                  <option value="1.5">1.5x</option>
+                </select>
+                <button id="drawerAudioLoopBtn" type="button" class="text-[11px] px-2 py-0.5 rounded border notion-border bg-[#f7f7f5] hover:bg-black/5">🔁 반복 OFF</button>
+              </div>
+            </div>
+            <audio id="drawerAudioElement" controls class="w-full h-9"></audio>
+          </div>
+
+          <div id="drawerAudioList" class="space-y-1.5"></div>
+        </section>
+
+        <!-- Section 2: 단어·표현 미니 DB (체크하며 줄여나가기) -->
+        <section>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold flex items-center gap-1.5">
+                <span>📖</span> 단어 · 표현 암기장
+                <span id="drawerWordStats" class="text-xs font-normal text-[#787774]"></span>
+              </h3>
+              <p class="text-[11px] text-[#787774] mt-0.5">외운 단어를 체크하고 <strong>'미암기만 보기'</strong>를 누르면 남은 단어만 줄여서 볼 수 있습니다.</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="toggleBulkPasteBtn" class="px-2.5 py-1 text-xs border notion-border rounded-md bg-white hover:bg-[#f7f7f5] font-medium">📋 출판사 자료 붙여넣기</button>
+            </div>
+          </div>
+
+          <!-- Bulk Paste Box (Hidden by default) -->
+          <div id="bulkPasteBox" class="hidden mb-4 p-3.5 rounded-xl border border-blue-200 bg-blue-50/50 space-y-2.5">
+            <div class="text-xs font-semibold text-[#37352f]">출판사 단어장 / 엑셀 데이터 일괄 등록</div>
+            <div class="text-[11px] text-[#787774]">한 줄에 하나씩 <code>단어 [탭 또는 쉼표 또는 -] 뜻</code> 형식으로 붙여넣으세요. (예: <code>abundant, 풍부한</code>)</div>
+            <textarea id="bulkPasteTextarea" rows="5" placeholder="recruitment	채용, 모집&#10;candidate, 지원자&#10;negotiate - 협상하다" class="w-full text-xs p-2.5 rounded-lg border notion-border bg-white font-mono focus:outline-none focus:ring-2 focus:ring-[#2383e2]"></textarea>
+            <div class="flex justify-end gap-2">
+              <button id="cancelBulkPasteBtn" class="px-2.5 py-1 text-xs border notion-border rounded bg-white hover:bg-black/5">닫기</button>
+              <button id="applyBulkPasteBtn" class="px-3 py-1 text-xs bg-[#2383e2] text-white rounded hover:bg-[#1a6fc4] font-medium">일괄 추가하기</button>
+            </div>
+          </div>
+
+          <!-- Single Word Add Form -->
+          <form id="singleWordForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3">
+            <input id="wordTermInput" type="text" required placeholder="단어 / 표현" class="sm:col-span-4 text-xs px-2.5 py-2 border notion-border rounded-md focus:outline-none focus:ring-1 focus:ring-[#2383e2]" />
+            <input id="wordMeaningInput" type="text" required placeholder="뜻 / 해석" class="sm:col-span-4 text-xs px-2.5 py-2 border notion-border rounded-md focus:outline-none focus:ring-1 focus:ring-[#2383e2]" />
+            <input id="wordExampleInput" type="text" placeholder="예문/메모 (선택)" class="sm:col-span-3 text-xs px-2.5 py-2 border notion-border rounded-md focus:outline-none focus:ring-1 focus:ring-[#2383e2]" />
+            <button type="submit" class="sm:col-span-1 px-2.5 py-2 text-xs bg-[#37352f] text-white rounded-md hover:bg-black font-medium">+</button>
+          </form>
+
+          <!-- Word Filter Tabs -->
+          <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+            <div class="inline-flex rounded-lg border notion-border p-0.5 bg-[#f7f7f5]">
+              <button data-wfilter="unlearned" class="word-filter-btn px-2.5 py-1 text-xs rounded-md font-medium">미암기만 (줄이기)</button>
+              <button data-wfilter="all" class="word-filter-btn px-2.5 py-1 text-xs rounded-md font-medium">전체 보기</button>
+              <button data-wfilter="learned" class="word-filter-btn px-2.5 py-1 text-xs rounded-md font-medium">암기 완료</button>
+            </div>
+            <button id="resetWordsLearnedBtn" class="text-[11px] text-[#787774] hover:text-[#37352f] underline">체크 모두 해제</button>
+          </div>
+
+          <!-- Words List Table -->
+          <div id="drawerWordsList" class="rounded-xl border notion-border overflow-hidden divide-y notion-border"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: AI Auto Summary Settings (Gemini API Key) -->
+  <div id="aiSettingsModal" class="fixed inset-0 bg-black/40 z-[60] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-5 border notion-border space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold flex items-center gap-1.5"><span>✨</span> 앱 내 AI 영상 자동 요약 설정</h2>
+        <button id="closeAiSettingsModal" class="text-[#787774] hover:text-[#37352f]">✕</button>
+      </div>
+      <p class="text-xs text-[#787774] leading-relaxed">
+        매번 채팅창에 물어보고 복사할 필요 없이, <strong>무료 Gemini API 키</strong>를 한 번만 저장해두면 앱 안에서 유튜브 URL만으로 <strong>핵심 요약 + 타임라인 + 문법 포인트</strong>를 버튼 한 번에 자동 정리합니다.
+      </p>
+      <div class="p-3 rounded-lg bg-[#f7f7f5] border notion-border text-xs space-y-1.5">
+        <div class="font-semibold text-[#37352f]">무료 키 발급 방법 (1분 소요)</div>
+        <ol class="list-decimal pl-4 space-y-1 text-[#787774]">
+          <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[#2383e2] underline font-medium">Google AI Studio (aistudio.google.com/apikey)</a> 접속 및 로그인</li>
+          <li><strong>API 키 만들기(Create API key)</strong> 클릭 후 복사</li>
+          <li>아래 입력칸에 붙여넣고 저장 (현재 브라우저에만 안전하게 저장됩니다)</li>
+        </ol>
+      </div>
+      <div id="aiSettingsErrorBanner" class="hidden p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 leading-relaxed"></div>
+      <div id="aiSettingsSuccessBanner" class="hidden p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 leading-relaxed"></div>
+      <form id="aiSettingsForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-[#787774] mb-1">Gemini API Key (보통 AIza... 로 시작합니다)</label>
+          <div class="flex items-center gap-1.5">
+            <input id="geminiApiKeyInput" type="password" placeholder="AIzaSy..." class="flex-1 text-xs px-3 py-2 border notion-border rounded-md focus:outline-none focus:ring-2 focus:ring-[#2383e2] font-mono" />
+            <button id="toggleGeminiKeyVisBtn" type="button" class="px-2.5 py-2 text-xs border notion-border rounded-md bg-[#f7f7f5] hover:bg-black/5 shrink-0">👁️ 보기</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+          <div class="flex items-center gap-2">
+            <button type="button" id="testGeminiKeyBtn" class="px-2.5 py-1.5 text-xs border border-purple-200 bg-purple-50 text-purple-700 rounded-md hover:bg-purple-100 font-medium">🔌 키 연결 테스트</button>
+            <button type="button" id="clearGeminiKeyBtn" class="text-xs text-[#eb5757] hover:underline">저장된 키 삭제</button>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="cancelAiSettingsModal" class="px-3 py-1.5 text-xs border notion-border rounded-md hover:bg-[#f7f7f5]">닫기</button>
+            <button type="submit" class="px-4 py-1.5 text-xs bg-[#2383e2] text-white font-medium rounded-md hover:bg-[#1a6fc4]">저장하기</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Delete Book / Clear All -->
+  <div id="confirmActionModal" class="fixed inset-0 bg-black/50 z-[70] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-5 border notion-border">
+      <h2 id="confirmActionTitle" class="text-base font-bold text-[#37352f] mb-2">삭제 확인</h2>
+      <p id="confirmActionDesc" class="text-sm text-[#787774] mb-4"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="cancelConfirmAction" class="px-3 py-1.5 text-sm border notion-border rounded-md hover:bg-[#f7f7f5]">취소</button>
+        <button type="button" id="submitConfirmAction" class="px-4 py-1.5 text-sm bg-[#eb5757] hover:bg-red-600 text-white font-medium rounded-md">삭제하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-[#37352f] text-white text-xs sm:text-sm px-4 py-2.5 rounded-lg shadow-lg transition-opacity duration-200"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'notion_ebbinghaus_lang_v1';
+      const INTERVALS = [
+        { key: 'h1', label: '1시간 후', short: '1시간', hours: 1, days: 0 },
+        { key: 'd1', label: '1일 후', short: '1일', hours: 0, days: 1 },
+        { key: 'd3', label: '3일 후', short: '3일', hours: 0, days: 3 },
+        { key: 'd7', label: '7일 후', short: '7일', hours: 0, days: 7 },
+        { key: 'd15', label: '15일 후', short: '15일', hours: 0, days: 15 },
+        { key: 'd30', label: '30일 후', short: '30일', hours: 0, days: 30 }
+      ];
+
+      function getDefaultTodayStr() {
+        return '2026-12-06';
+      }
+
+      function createDefaultState() {
+        return {
+          currentView: 'today',
+          selectedBookId: 'all',
+          simDate: getDefaultTodayStr(),
+          autoShift: true,
+          zebraTheme: 'blue-yellow',
+          books: [
+            { id: 'book-1', name: '해커스 토익 기출 보카', lang: '영어', icon: '📗', isVocab: true },
+            { id: 'book-2', name: '입이 트이는 영어 (회화)', lang: '영어', icon: '🗣️', isVocab: false },
+            { id: 'book-3', name: 'Grammar in Use', lang: '영어', icon: '📐', isVocab: false },
+            { id: 'book-4', name: 'JLPT N2 필수 영단어·어휘', lang: '일본어', icon: '🌸', isVocab: true }
+          ],
+          items: [
+            {
+              id: 'item-1',
+              bookId: 'book-1',
+              title: 'Day 01 · 채용 및 인사 어휘 40선',
+              startDateTime: '2026-11-28T09:00',
+              memo: 'recruitment, candidate 집중 암기',
+              shiftedDays: 1,
+              completed: { h1: true, d1: true, d3: true, d7: false, d15: false, d30: false },
+              notes: '채용 공고(job posting)와 지원서(application) 관련 파생어 묶어서 암기하기.',
+              words: [
+                { id: 'w-1', term: 'recruitment', meaning: '채용, 모집', example: 'The company began recruitment for new engineers.', learned: true },
+                { id: 'w-2', term: 'candidate', meaning: '지원자, 후보자', example: 'Three candidates were interviewed today.', learned: false },
+                { id: 'w-3', term: 'resume', meaning: '이력서', example: 'Please attach your resume to the email.', learned: true },
+                { id: 'w-4', term: 'qualified', meaning: '자격이 있는, 적임의', example: 'She is highly qualified for the position.', learned: false },
+                { id: 'w-5', term: 'reference', meaning: '추천서, 참고', example: 'We need two professional references.', learned: false }
+              ]
+            },
+            {
+              id: 'item-2',
+              bookId: 'book-1',
+              title: 'Day 02 · 마케팅 및 영업 어휘 40선',
+              startDateTime: '2026-12-03T10:30',
+              memo: 'promotional, strategy 예문 체크',
+              shiftedDays: 0,
+              completed: { h1: true, d1: true, d3: false, d7: false, d15: false, d30: false }
+            },
+            {
+              id: 'item-3',
+              bookId: 'book-1',
+              title: 'Day 03 · 계약 및 협상 어휘 40선',
+              startDateTime: '2026-12-04T20:00',
+              memo: 'negotiate, clause 동의어 정리',
+              shiftedDays: 1,
+              completed: { h1: true, d1: false, d3: false, d7: false, d15: false, d30: false }
+            },
+            {
+              id: 'item-4',
+              bookId: 'book-1',
+              title: 'Day 04 · 재무 및 회계 어휘 40선',
+              startDateTime: '2026-12-06T12:30',
+              memo: '오늘 새로 시작한 단어장',
+              shiftedDays: 0,
+              completed: { h1: false, d1: false, d3: false, d7: false, d15: false, d30: false },
+              notes: '출판사 단어장 Day 04에서 복사해온 어휘 목록입니다. 외운 단어는 체크해서 줄여나가세요.',
+              words: [
+                { id: 'w-41', term: 'budget', meaning: '예산', example: 'stay within the budget', learned: false },
+                { id: 'w-42', term: 'expenditure', meaning: '지출, 비용', example: 'reduce unnecessary expenditure', learned: false },
+                { id: 'w-43', term: 'audit', meaning: '회계 감사', example: 'conduct an annual audit', learned: false }
+              ]
+            },
+            {
+              id: 'item-5',
+              bookId: 'book-2',
+              title: 'Unit 12 · 카페에서 주문 변경하기',
+              startDateTime: '2026-12-05T08:00',
+              memo: '쉐도잉 5회 완료',
+              shiftedDays: 0,
+              completed: { h1: true, d1: false, d3: false, d7: false, d15: false, d30: false }
+            },
+            {
+              id: 'item-6',
+              bookId: 'book-3',
+              title: 'Ch.05 · 현재완료 vs 과거시제',
+              startDateTime: '2026-11-20T19:00',
+              memo: 'have been vs have gone',
+              shiftedDays: 1,
+              completed: { h1: true, d1: true, d3: true, d7: true, d15: false, d30: false }
+            },
+            {
+              id: 'item-7',
+              bookId: 'book-4',
+              title: '01장 · 감정·상태 표현 동사',
+              startDateTime: '2026-12-05T21:00',
+              memo: '한자 음독 헷갈리는 것 표시',
+              shiftedDays: 0,
+              completed: { h1: true, d1: false, d3: false, d7: false, d15: false, d30: false }
+            }
+          ]
+        };
+      }
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.books) && Array.isArray(parsed.items)) {
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return createDefaultState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 2600);
+      }
+
+      function parseLocalDateTime(dtStr) {
+        // dtStr: YYYY-MM-DDTHH:mm
+        const [datePart, timePart = '09:00'] = dtStr.split('T');
+        const [y, m, d] = datePart.split('-').map(Number);
+        const [hh, mm] = timePart.split(':').map(Number);
+        return new Date(y, m - 1, d, hh, mm, 0, 0);
+      }
+
+      function toDateStr(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function toShortDate(dateObj) {
+        const m = dateObj.getMonth() + 1;
+        const d = dateObj.getDate();
+        return `${m}/${d}`;
+      }
+
+      function toShortTime(dateObj) {
+        const hh = String(dateObj.getHours()).padStart(2, '0');
+        const mm = String(dateObj.getMinutes()).padStart(2, '0');
+        return `${hh}:${mm}`;
+      }
+
+      function diffDays(dateStrA, dateStrB) {
+        // dateStrB - dateStrA in days
+        const [y1, m1, d1] = dateStrA.split('-').map(Number);
+        const [y2, m2, d2] = dateStrB.split('-').map(Number);
+        const utc1 = Date.UTC(y1, m1 - 1, d1);
+        const utc2 = Date.UTC(y2, m2 - 1, d2);
+        return Math.round((utc2 - utc1) / 86400000);
+      }
+
+      // 에빙하우스 복습 예정일 계산 (기본 오프셋 + shiftedDays)
+      function getStepDueDate(item, step) {
+        const base = parseLocalDateTime(item.startDateTime);
+        const due = new Date(base.getTime());
+        if (step.hours > 0) {
+          due.setHours(due.getHours() + step.hours);
+        }
+        const totalDays = step.days + (item.shiftedDays || 0);
+        if (totalDays !== 0) {
+          due.setDate(due.getDate() + totalDays);
+        }
+        return due;
+      }
+
+      // 미학습 시 자동 +1일씩 순연 로직
+      // 기준일(state.simDate)보다 이전 날짜인데 완료되지 않은 가장 빠른 복습 단계가 있으면
+      // 그 차이 일수만큼 shiftedDays를 증가시켜 오늘로 순연!
+      function applyAutoShift(silent = true) {
+        if (!state.autoShift) return 0;
+        let shiftedCount = 0;
+        state.items.forEach(item => {
+          // 아직 완료 안 된 첫 단계부터 확인
+          let maxOverdue = 0;
+          for (const step of INTERVALS) {
+            if (!item.completed[step.key]) {
+              const dueStr = toDateStr(getStepDueDate(item, step));
+              const overdue = diffDays(dueStr, state.simDate);
+              if (overdue > 0) {
+                maxOverdue = Math.max(maxOverdue, overdue);
+              }
+              break; // 가장 앞선 미완료 단계 기준으로 순연
+            }
+          }
+          if (maxOverdue > 0) {
+            item.shiftedDays = (item.shiftedDays || 0) + maxOverdue;
+            shiftedCount++;
+          }
+        });
+        if (shiftedCount > 0) {
+          saveState();
+          if (!silent) {
+            showToast(`🔄 미학습 ${shiftedCount}개 항목의 복습 일정이 자동으로 순연되었습니다.`);
+          }
+        } else if (!silent) {
+          showToast('✅ 밀린 미학습 일정이 없습니다.');
+        }
+        return shiftedCount;
+      }
+
+      function manualShiftItem(itemId, days = 1) {
+        const item = state.items.find(i => i.id === itemId);
+        if (!item) return;
+        item.shiftedDays = (item.shiftedDays || 0) + days;
+        saveState();
+        render();
+        showToast(`📅 "${item.title}"의 미완료 복습일이 +${days}일 변경되었습니다.`);
+      }
+
+      function toggleStep(itemId, stepKey) {
+        const item = state.items.find(i => i.id === itemId);
+        if (!item) return;
+        item.completed[stepKey] = !item.completed[stepKey];
+        saveState();
+        render();
+      }
+
+      let pendingConfirmCallback = null;
+
+      function openConfirmModal(title, desc, btnLabel, onConfirm) {
+        document.getElementById('confirmActionTitle').textContent = title;
+        document.getElementById('confirmActionDesc').textContent = desc;
+        document.getElementById('submitConfirmAction').textContent = btnLabel;
+        pendingConfirmCallback = onConfirm;
+        const modal = document.getElementById('confirmActionModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        pendingConfirmCallback = null;
+        const modal = document.getElementById('confirmActionModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function deleteItem(itemId) {
+        const item = state.items.find(i => i.id === itemId);
+        if (!item) return;
+        openConfirmModal(
+          '⚠️ 학습 기록을 정말 삭제할까요?',
+          `"${item.title}" 기록과 포함된 단어·메모가 삭제되며 되돌릴 수 없습니다.`,
+          '네, 삭제합니다',
+          () => {
+            state.items = state.items.filter(i => i.id !== itemId);
+            saveState();
+            render();
+            showToast('🗑️ 학습 기록이 삭제되었습니다.');
+          }
+        );
+      }
+
+      function requestDeleteBook(bookId) {
+        const book = state.books.find(b => b.id === bookId);
+        if (!book) return;
+        const linkedCount = state.items.filter(i => i.bookId === bookId).length;
+        openConfirmModal(
+          `⚠️ "${book.name}" 교재를 정말 삭제할까요?`,
+          linkedCount > 0
+            ? `정말 삭제하시겠습니까? 이 교재와 연결된 학습 기록 ${linkedCount}개도 함께 삭제되며 복구할 수 없습니다.`
+            : `정말 삭제하시겠습니까? "${book.name}" 교재가 목록에서 영구 삭제됩니다.`,
+          '네, 삭제합니다',
+          () => {
+            state.books = state.books.filter(b => b.id !== bookId);
+            state.items = state.items.filter(i => i.bookId !== bookId);
+            if (state.selectedBookId === bookId) state.selectedBookId = 'all';
+            saveState();
+            render();
+            showToast(`🗑️ "${book.name}" 교재가 삭제되었습니다.`);
+          }
+        );
+      }
+
+      function getBook(bookId) {
+        return state.books.find(b => b.id === bookId) || { name: '미분류', icon: '📄', lang: '-', isVocab: false };
+      }
+
+      function getItemProgress(item) {
+        const done = INTERVALS.filter(s => item.completed[s.key]).length;
+        return { done, total: INTERVALS.length, pct: Math.round((done / INTERVALS.length) * 100) };
+      }
+
+      function getTodayTasks() {
+        const tasks = [];
+        state.items.forEach(item => {
+          if (state.selectedBookId !== 'all' && item.bookId !== state.selectedBookId) return;
+          const book = getBook(item.bookId);
+          for (const step of INTERVALS) {
+            if (!item.completed[step.key]) {
+              const due = getStepDueDate(item, step);
+              const dueStr = toDateStr(due);
+              const diff = diffDays(state.simDate, dueStr); // 0: 오늘, <0: 지연, >0: 미래
+              if (diff <= 0) {
+                tasks.push({ item, book, step, due, dueStr, overdueDays: Math.abs(diff) });
+              }
+              break; // 항목당 현재 도래한 가장 빠른 미완료 단계 표시
+            }
+          }
+        });
+        return tasks;
+      }
+
+      function getZebraClass(isVocab, vocabRowIndex) {
+        if (!isVocab) return 'bg-white hover:bg-[#f7f7f5]/70';
+        const isEven = vocabRowIndex % 2 === 0;
+        if (state.zebraTheme === 'mint-lavender') {
+          return isEven ? 'vocab-mint-even' : 'vocab-mint-odd';
+        }
+        return isEven ? 'vocab-row-even' : 'vocab-row-odd';
+      }
+
+      function renderSidebar() {
+        // Nav buttons
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const v = btn.getAttribute('data-view');
+          btn.classList.toggle('notion-active', state.currentView === v);
+        });
+
+        // Book filter buttons
+        const bookListEl = document.getElementById('sidebarBookList');
+        bookListEl.innerHTML = state.books.map(book => {
+          const count = state.items.filter(i => i.bookId === book.id).length;
+          const active = state.selectedBookId === book.id;
+          return `
+            <div class="group flex items-center gap-1 rounded-md notion-hover ${active ? 'notion-active' : ''}">
+              <button data-book="${book.id}" class="book-filter-btn flex-1 min-w-0 flex items-center justify-between pl-2.5 pr-1 py-1.5 text-sm text-left">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span>${book.icon}</span>
+                  <span class="truncate">${escapeHtml(book.name)}</span>
+                </span>
+                <span class="flex items-center gap-1 shrink-0">
+                  ${book.isVocab ? '<span class="text-[10px] px-1 py-0.2 rounded bg-blue-100 text-blue-700 font-medium">단어</span>' : ''}
+                  <span class="text-[11px] text-[#787774]">${count}</span>
+                </span>
+              </button>
+              <button data-delete-book="${book.id}" title="교재 삭제" class="px-1.5 py-1 text-[11px] text-[#787774] hover:text-[#eb5757] opacity-60 group-hover:opacity-100 shrink-0">✕</button>
+            </div>
+          `;
+        }).join('');
+
+        bookListEl.querySelectorAll('[data-delete-book]').forEach(delBtn => {
+          delBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            requestDeleteBook(delBtn.getAttribute('data-delete-book'));
+          });
+        });
+
+        document.querySelectorAll('.book-filter-btn').forEach(btn => {
+          const bid = btn.getAttribute('data-book');
+          if (bid === 'all') {
+            btn.classList.toggle('notion-active', state.selectedBookId === 'all');
+          }
+          btn.addEventListener('click', () => {
+            state.selectedBookId = bid;
+            if (state.currentView === 'guide') state.currentView = 'database';
+            saveState();
+            render();
+            closeMobileSidebar();
+          });
+        });
+
+        // Badges
+        const todayTasks = getTodayTasks();
+        document.getElementById('todayBadgeCount').textContent = todayTasks.length;
+        document.getElementById('totalBadgeCount').textContent = state.items.length;
+
+        // Controls sync
+        document.getElementById('simDateInput').value = state.simDate;
+        document.getElementById('autoShiftToggle').checked = state.autoShift;
+        document.getElementById('zebraThemeSelect').value = state.zebraTheme;
+      }
+
+      function renderHeader() {
+        const iconEl = document.getElementById('pageIcon');
+        const titleEl = document.getElementById('pageTitle');
+        const subEl = document.getElementById('pageSubtitle');
+        const selectedBook = state.selectedBookId === 'all' ? null : getBook(state.selectedBookId);
+
+        if (state.currentView === 'today') {
+          iconEl.textContent = selectedBook ? selectedBook.icon : '🎯';
+          titleEl.textContent = selectedBook ? `${selectedBook.name} · 오늘의 복습` : '오늘의 복습 대시보드';
+          subEl.textContent = `기준일 ${state.simDate} · 미학습 시 자동 +1일 순연(${state.autoShift ? '켜짐' : '꺼짐'}) · 영단어 교재는 한 칸 건너 다른 색으로 표시됩니다.`;
+        } else if (state.currentView === 'database') {
+          iconEl.textContent = selectedBook ? selectedBook.icon : '🗂️';
+          titleEl.textContent = selectedBook ? `${selectedBook.name} 학습 DB` : '전체 외국어 학습 데이터베이스';
+          subEl.textContent = '1시간 → 1일 → 3일 → 7일 → 15일 → 30일 에빙하우스 복습 주기를 한눈에 관리합니다.';
+        } else {
+          iconEl.textContent = '🧩';
+          titleEl.textContent = '노션 전문가의 DB 설계 & 수식 가이드';
+          subEl.textContent = '이 앱의 로직을 실제 노션(Notion) 워크스페이스에 그대로 구축하기 위한 속성, Formula 2.0 수식, 줄무늬 팁입니다.';
+        }
+      }
+
+      function renderTodayView(container) {
+        const tasks = getTodayTasks();
+        const filteredItems = state.items.filter(i => state.selectedBookId === 'all' || i.bookId === state.selectedBookId);
+        const totalSteps = filteredItems.length * INTERVALS.length;
+        const doneSteps = filteredItems.reduce((acc, item) => acc + getItemProgress(item).done, 0);
+        const overallPct = totalSteps ? Math.round((doneSteps / totalSteps) * 100) : 0;
+        const shiftedItemsCount = filteredItems.filter(i => (i.shiftedDays || 0) > 0).length;
+
+        let vocabRowIdx = 0;
+
+        container.innerHTML = `
+          <!-- KPI Summary Row -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+            <div class="p-4 rounded-lg border notion-border bg-[#f7f7f5]/60">
+              <div class="text-xs text-[#787774] font-medium">오늘 복습할 항목</div>
+              <div class="text-2xl font-bold mt-1 text-[#eb5757]">${tasks.length}<span class="text-sm font-normal text-[#787774] ml-1">건</span></div>
+            </div>
+            <div class="p-4 rounded-lg border notion-border bg-[#f7f7f5]/60">
+              <div class="text-xs text-[#787774] font-medium">등록된 학습 단원</div>
+              <div class="text-2xl font-bold mt-1">${filteredItems.length}<span class="text-sm font-normal text-[#787774] ml-1">개</span></div>
+            </div>
+            <div class="p-4 rounded-lg border notion-border bg-[#f7f7f5]/60">
+              <div class="text-xs text-[#787774] font-medium">자동 순연(+1일~) 적용</div>
+              <div class="text-2xl font-bold mt-1 text-[#2383e2]">${shiftedItemsCount}<span class="text-sm font-normal text-[#787774] ml-1">개</span></div>
+            </div>
+            <div class="p-4 rounded-lg border notion-border bg-[#f7f7f5]/60">
+              <div class="text-xs text-[#787774] font-medium">전체 복습 달성률</div>
+              <div class="text-2xl font-bold mt-1 text-[#0f7b6c]">${overallPct}%</div>
+            </div>
+          </div>
+
+          <!-- Today Review Queue -->
+          <section class="mb-8">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-bold flex items-center gap-2">
+                <span>🔥 오늘(${state.simDate}) 복습 큐</span>
+                <span class="text-xs font-normal text-[#787774]">체크박스를 누르면 다음 복습 단계로 넘어갑니다</span>
+              </h2>
+            </div>
+
+            ${tasks.length === 0 ? `
+              <div class="p-8 text-center rounded-xl border border-dashed notion-border bg-[#f7f7f5]/40">
+                <div class="text-2xl mb-2">🎉</div>
+                <div class="text-sm font-semibold">오늘 예정된 복습을 모두 마쳤습니다!</div>
+                <div class="text-xs text-[#787774] mt-1">좌측 하단의 '+1일' 버튼으로 내일 일정이나 미학습 자동 순연을 테스트해보세요.</div>
+              </div>
+            ` : `
+              <div class="rounded-xl border notion-border overflow-hidden divide-y notion-border">
+                ${tasks.map(({ item, book, step, due, overdueDays }) => {
+                  const rowBg = getZebraClass(book.isVocab, book.isVocab ? vocabRowIdx++ : 0);
+                  const timeStr = step.hours > 0 ? `${toShortDate(due)} ${toShortTime(due)}` : toShortDate(due);
+                  return `
+                    <div class="p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${rowBg}">
+                      <div class="flex items-start gap-3 min-w-0">
+                        <input type="checkbox" data-action="toggle" data-id="${item.id}" data-step="${step.key}" class="mt-1 w-4 h-4 rounded border-gray-300 text-[#2383e2] cursor-pointer" />
+                        <div class="min-w-0">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-xs px-2 py-0.5 rounded bg-white/80 border notion-border font-medium">${book.icon} ${escapeHtml(book.name)}</span>
+                            ${book.isVocab ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-600 text-white font-semibold">영단어 줄무늬</span>' : ''}
+                            <span class="text-xs px-2 py-0.5 rounded bg-[#2383e2]/10 text-[#2383e2] font-semibold">${step.label} 복습</span>
+                            ${item.shiftedDays > 0 ? `<span class="text-[11px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-medium">🔄 +${item.shiftedDays}일 순연됨</span>` : ''}
+                            ${overdueDays > 0 ? `<span class="text-[11px] px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-medium">⚠️ ${overdueDays}일 지연</span>` : ''}
+                          </div>
+                          <button data-action="open" data-id="${item.id}" class="text-left text-sm font-semibold mt-1 text-[#37352f] hover:text-[#2383e2] hover:underline flex items-center gap-1.5">
+                            <span>${escapeHtml(item.title)}</span>
+                            <span class="text-[11px] font-normal text-[#787774]">(${(item.words || []).filter(w => !w.learned).length}/${(item.words || []).length}단어)</span>
+                          </button>
+                          <div class="text-xs text-[#787774] mt-0.5">
+                            예정: <strong>${timeStr}</strong> · 시작: ${item.startDateTime.replace('T', ' ')} ${item.memo ? `· 📝 ${escapeHtml(item.memo)}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        <button data-action="open" data-id="${item.id}" class="px-2.5 py-1 text-xs bg-white border notion-border rounded-md hover:bg-black/5 font-medium">
+                          🎬 영상·노트·단어
+                        </button>
+                        <button data-action="shift" data-id="${item.id}" class="px-2.5 py-1 text-xs bg-white border notion-border rounded-md hover:bg-black/5 font-medium" title="오늘 못 해서 내일로 1일 미루기">
+                          내일로 +1일
+                        </button>
+                        <button data-action="complete" data-id="${item.id}" data-step="${step.key}" class="px-3 py-1 text-xs bg-[#0f7b6c] hover:bg-[#0b6155] text-white rounded-md font-medium">
+                          복습 완료 ✓
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </section>
+
+          <!-- Quick Preview of Full Ebbinghaus DB -->
+          <section>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-bold">📊 교재별 에빙하우스 전체 현황</h2>
+              <button id="goFullDbBtn" class="text-xs text-[#2383e2] hover:underline font-medium">전체 DB 표로 보기 →</button>
+            </div>
+            ${renderDatabaseTableHTML(filteredItems)}
+          </section>
+        `;
+
+        bindTableEvents(container);
+        const goFullDbBtn = document.getElementById('goFullDbBtn');
+        if (goFullDbBtn) {
+          goFullDbBtn.addEventListener('click', () => {
+            state.currentView = 'database';
+            saveState();
+            render();
+          });
+        }
+      }
+
+      function renderDatabaseTableHTML(items) {
+        if (items.length === 0) {
+          return `
+            <div class="p-8 text-center rounded-xl border border-dashed notion-border bg-[#f7f7f5]/40 space-y-3">
+              <div class="text-2xl">🎬</div>
+              <div class="text-sm font-semibold text-[#37352f]">아직 등록된 강의·학습 단원이 없습니다</div>
+              <div class="text-xs text-[#787774]">단원(예: 1강, Day 1)을 하나 만들면 바로 컴퓨터 동영상 파일·유튜브·MP3·단어를 넣을 수 있는 페이지가 열립니다.</div>
+              <div>
+                <button type="button" data-action="quick-add-study" class="px-4 py-2 text-xs sm:text-sm bg-[#2383e2] hover:bg-[#1a6fc4] text-white font-medium rounded-md shadow-sm">
+                  + 첫 강의(단원) 만들고 동영상·자료 올리기
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        let vocabRowIdx = 0;
+
+        return `
+          <div class="rounded-xl border notion-border overflow-x-auto custom-scrollbar">
+            <table class="w-full text-left border-collapse min-w-[860px]">
+              <thead>
+                <tr class="bg-[#f7f7f5] border-b notion-border text-[11px] font-semibold text-[#787774] uppercase">
+                  <th class="py-2.5 px-3">교재 / 단원</th>
+                  <th class="py-2.5 px-2">학습 시작</th>
+                  ${INTERVALS.map(s => `<th class="py-2.5 px-2 text-center">${s.label}</th>`).join('')}
+                  <th class="py-2.5 px-3 text-right">관리</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y notion-border text-xs">
+                ${items.map(item => {
+                  const book = getBook(item.bookId);
+                  const rowBg = getZebraClass(book.isVocab, book.isVocab ? vocabRowIdx++ : 0);
+                  const prog = getItemProgress(item);
+
+                  return `
+                    <tr class="transition-colors ${rowBg}">
+                      <td class="py-3 px-3 align-top max-w-[240px]">
+                        <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                          <span class="px-1.5 py-0.5 rounded bg-white/90 border notion-border font-medium text-[11px]">${book.icon} ${escapeHtml(book.name)}</span>
+                          ${book.isVocab ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-600/90 text-white font-semibold">영단어</span>' : ''}
+                          ${item.shiftedDays > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">+${item.shiftedDays}일 순연</span>` : ''}
+                        </div>
+                        <button data-action="open" data-id="${item.id}" class="text-left font-semibold text-sm text-[#37352f] hover:text-[#2383e2] hover:underline block">
+                          ${escapeHtml(item.title)}
+                        </button>
+                        <div class="text-[11px] text-[#787774] mt-0.5">
+                          📖 단어 ${(item.words || []).length}개 (미암기 ${(item.words || []).filter(w => !w.learned).length}개)
+                        </div>
+                        ${item.memo ? `<div class="text-[11px] text-[#787774] mt-0.5 truncate" title="${escapeHtml(item.memo)}">${escapeHtml(item.memo)}</div>` : ''}
+                        <div class="mt-1.5 flex items-center gap-2">
+                          <div class="w-20 h-1.5 bg-black/10 rounded-full overflow-hidden">
+                            <div class="h-full bg-[#0f7b6c]" style="width: ${prog.pct}%"></div>
+                          </div>
+                          <span class="text-[10px] text-[#787774]">${prog.done}/${prog.total}</span>
+                        </div>
+                      </td>
+                      <td class="py-3 px-2 align-top whitespace-nowrap text-[#787774]">
+                        <div>${item.startDateTime.split('T')[0]}</div>
+                        <div class="text-[11px]">${item.startDateTime.split('T')[1]}</div>
+                      </td>
+                      ${INTERVALS.map(step => {
+                        const isDone = !!item.completed[step.key];
+                        const due = getStepDueDate(item, step);
+                        const dueStr = toDateStr(due);
+                        const diff = diffDays(state.simDate, dueStr);
+                        const labelDate = step.hours > 0 ? `${toShortDate(due)} ${toShortTime(due)}` : toShortDate(due);
+
+                        let badgeClass = 'bg-white/80 border notion-border text-[#37352f]';
+                        if (isDone) {
+                          badgeClass = 'bg-[#0f7b6c]/15 border-[#0f7b6c]/30 text-[#0f7b6c] line-through';
+                        } else if (diff < 0) {
+                          badgeClass = 'bg-red-50 border-red-300 text-red-700 font-semibold';
+                        } else if (diff === 0) {
+                          badgeClass = 'bg-[#2383e2]/15 border-[#2383e2]/40 text-[#2383e2] font-semibold';
+                        }
+
+                        return `
+                          <td class="py-3 px-1.5 align-middle text-center">
+                            <button data-action="toggle" data-id="${item.id}" data-step="${step.key}"
+                              class="step-chip w-full max-w-[84px] mx-auto px-2 py-1.5 rounded-md border text-[11px] flex flex-col items-center gap-0.5 cursor-pointer ${badgeClass}">
+                              <span>${isDone ? '✓ 완료' : (diff === 0 ? '● 오늘' : (diff < 0 ? '⚠ 지연' : '○ 예정'))}</span>
+                              <span class="text-[10px] opacity-90">${labelDate}</span>
+                            </button>
+                          </td>
+                        `;
+                      }).join('')}
+                      <td class="py-3 px-3 align-middle text-right whitespace-nowrap">
+                        <div class="flex flex-col items-end gap-1">
+                          <button data-action="open" data-id="${item.id}" class="px-2 py-1 text-[11px] bg-[#2383e2]/10 text-[#2383e2] border border-[#2383e2]/30 rounded hover:bg-[#2383e2]/20 font-medium">🎬 영상·자료 열기</button>
+                          <button data-action="shift" data-id="${item.id}" class="px-2 py-1 text-[11px] bg-white border notion-border rounded hover:bg-black/5">+1일 미루기</button>
+                          <button data-action="delete" data-id="${item.id}" class="text-[11px] text-[#787774] hover:text-red-600 px-1">삭제</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function renderDatabaseView(container) {
+        const filteredItems = state.items.filter(i => state.selectedBookId === 'all' || i.bookId === state.selectedBookId);
+        container.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2 text-xs text-[#787774]">
+              <span class="inline-block w-3 h-3 rounded bg-[#eff6ff] border border-blue-200"></span>
+              <span class="inline-block w-3 h-3 rounded bg-[#fefce8] border border-yellow-200 -ml-1"></span>
+              <span>영단어 교재는 한 칸 건너 교차 색상(줄무늬)이 자동 적용됩니다.</span>
+            </div>
+            <div class="text-xs text-[#787774]">총 <strong>${filteredItems.length}</strong>개 단원</div>
+          </div>
+          ${renderDatabaseTableHTML(filteredItems)}
+        `;
+        bindTableEvents(container);
+      }
+
+      function renderGuideView(container) {
+        const formulaCode = `lets(
+  base, prop("학습시작일"),
+  shift, prop("순연일수"),
+  d1, dateAdd(dateAdd(base, 1, "days"), shift, "days"),
+  d3, dateAdd(dateAdd(base, 3, "days"), shift, "days"),
+  d7, dateAdd(dateAdd(base, 7, "days"), shift, "days"),
+  d15, dateAdd(dateAdd(base, 15, "days"), shift, "days"),
+  d30, dateAdd(dateAdd(base, 30, "days"), shift, "days"),
+  ifs(
+    !prop("1h완료"), formatDate(dateAdd(base, 1, "hours"), "MM/DD HH:mm") + " (1시간 후)",
+    !prop("1일완료"), formatDate(d1, "MM/DD") + " (1일차)",
+    !prop("3일완료"), formatDate(d3, "MM/DD") + " (3일차)",
+    !prop("7일완료"), formatDate(d7, "MM/DD") + " (7일차)",
+    !prop("15일완료"), formatDate(d15, "MM/DD") + " (15일차)",
+    !prop("30일완료"), formatDate(d30, "MM/DD") + " (30일차)",
+    "🎉 모든 복습 완료"
+  )
+)`;
+
+        const autoShiftFormula = `/* 오늘 날짜와 다음 복습 예정일의 차이를 계산해 미학습 시 자동 +1일 안내 */
+lets(
+  nextDate, prop("다음 복습일 계산"),
+  overdue, dateBetween(now(), nextDate, "days"),
+  if(overdue > 0, "🔄 +" + format(overdue) + "일 순연 필요", "✅ 정상 진행")
+)`;
+
+        container.innerHTML = `
+          <div class="space-y-6">
+            <div class="p-4 rounded-xl bg-[#f7f7f5] border notion-border">
+              <h2 class="text-base font-bold mb-2">1. 노션 데이터베이스 속성(Properties) 설계</h2>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="border-b notion-border text-[#787774]">
+                      <th class="py-2 pr-4">속성명</th>
+                      <th class="py-2 pr-4">유형 (Type)</th>
+                      <th class="py-2">역할</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y notion-border">
+                    <tr><td class="py-2 pr-4 font-semibold">단원명</td><td class="py-2 pr-4">제목 (Title)</td><td class="py-2">학습한 Day / Unit 기록</td></tr>
+                    <tr><td class="py-2 pr-4 font-semibold">교재</td><td class="py-2 pr-4">관계형 (Relation) / 선택</td><td class="py-2">영단어, 회화, 문법 등 교재 분류</td></tr>
+                    <tr><td class="py-2 pr-4 font-semibold">학습시작일</td><td class="py-2 pr-4">날짜 (Date, 시간 포함)</td><td class="py-2">1시간 후 및 1/3/7/15/30일 계산 기준</td></tr>
+                    <tr><td class="py-2 pr-4 font-semibold">1h~30일 완료</td><td class="py-2 pr-4">체크박스 (Checkbox) × 6</td><td class="py-2">단계별 복습 완료 여부 체크</td></tr>
+                    <tr><td class="py-2 pr-4 font-semibold">순연일수</td><td class="py-2 pr-4">숫자 (Number)</td><td class="py-2">미학습 시 버튼 클릭으로 +1씩 증가</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl border notion-border">
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="text-base font-bold">2. 에빙하우스 + 순연 반영 Notion Formula 2.0 수식</h2>
+                <button id="copyFormulaBtn" class="px-2.5 py-1 text-xs bg-[#2383e2] text-white rounded hover:bg-[#1a6fc4]">수식 복사</button>
+              </div>
+              <pre id="notionFormulaPre" class="p-3 rounded-lg bg-[#2f2f2f] text-[#f7f7f5] text-xs overflow-x-auto leading-relaxed">${escapeHtml(formulaCode)}</pre>
+            </div>
+
+            <div class="p-4 rounded-xl border notion-border">
+              <h2 class="text-base font-bold mb-2">3. 노션에서 '미학습 +1일 자동 변경' & '영단어 한 칸 건너 다른 색' 구현 팁</h2>
+              <ul class="space-y-2 text-sm text-[#37352f] list-disc pl-5">
+                <li><strong>미학습 자동 +1일 변경:</strong> 노션 기본 수식은 DB 값을 스스로 덮어쓰지 못하므로, <strong>노션 버튼(Button) 속성</strong>에 <code>순연일수 = 순연일수 + 1</code> 액션을 걸거나, <strong>Notion Automations(유료) / Make·Zapier</strong>로 매일 자정 미완료 항목의 <code>순연일수</code>를 +1 하도록 연결합니다. (현재 웹 앱에서는 이 두 가지가 모두 자동 내장되어 있습니다.)</li>
+                <li><strong>영단어 교재 한 칸 건너 다른 색:</strong> 노션 표(Table) 뷰는 기본적으로 행 교차 배경색을 지원하지 않습니다. 노션에서는 <code>고유 ID(ID)</code> 속성을 켠 뒤 <code>if(mod(prop("ID"), 2) == 0, "🟦 짝수행", "🟨 홀수행")</code> 수식 또는 컬러 <strong>선택(Select)</strong> 배지를 맨 앞 열에 배치해 시각적으로 한 칸 건너 다른 색으로 구분하는 것이 노션 전문가의 핵심 팁입니다.</li>
+              </ul>
+              <pre class="mt-3 p-3 rounded-lg bg-[#f7f7f5] border notion-border text-xs overflow-x-auto">${escapeHtml(autoShiftFormula)}</pre>
+            </div>
+          </div>
+        `;
+
+        const copyBtn = document.getElementById('copyFormulaBtn');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', () => {
+            try {
+              navigator.clipboard.writeText(formulaCode);
+            } catch (e) {
+              const ta = document.createElement('textarea');
+              ta.value = formulaCode;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+            }
+            showToast('📋 노션 수식이 클립보드에 복사되었습니다!');
+          });
+        }
+      }
+
+      function bindTableEvents(container) {
+        container.querySelectorAll('[data-action="toggle"], [data-action="complete"]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-id');
+            const step = el.getAttribute('data-step');
+            toggleStep(id, step);
+          });
+        });
+        container.querySelectorAll('[data-action="shift"]').forEach(el => {
+          el.addEventListener('click', () => {
+            manualShiftItem(el.getAttribute('data-id'), 1);
+          });
+        });
+        container.querySelectorAll('[data-action="delete"]').forEach(el => {
+          el.addEventListener('click', () => {
+            deleteItem(el.getAttribute('data-id'));
+          });
+        });
+        container.querySelectorAll('[data-action="open"]').forEach(el => {
+          el.addEventListener('click', () => {
+            openItemDrawer(el.getAttribute('data-id'));
+          });
+        });
+        container.querySelectorAll('[data-action="quick-add-study"]').forEach(el => {
+          el.addEventListener('click', () => {
+            openStudyModal();
+          });
+        });
+      }
+
+      // IndexedDB & Memory fallback for MP3 audio files
+      const AUDIO_DB_NAME = 'notion_ebbinghaus_audio_db';
+      const AUDIO_STORE_NAME = 'audio_files';
+      const memoryAudioCache = {}; // audioId -> { id, itemId, name, size, blobUrl, blob }
+      let audioDbPromise = null;
+      let activeAudioId = null;
+      let activeVideoId = null;
+
+      function normalizeRawVideoUrl(raw) {
+        let s = (raw || '').trim();
+        const iframeMatch = s.match(/src=["']([^"']+)["']/i);
+        if (iframeMatch) s = iframeMatch[1].trim();
+        if (s && !/^https?:\/\//i.test(s) && !s.startsWith('blob:')) {
+          s = 'https://' + s;
+        }
+        return s;
+      }
+
+      function extractYoutubeId(url) {
+        try {
+          const u = new URL(normalizeRawVideoUrl(url));
+          if (u.hostname.includes('youtu.be')) {
+            return u.pathname.replace(/^\/+/, '').split('/')[0];
+          }
+          if (u.hostname.includes('youtube.com') || u.hostname.includes('youtube-nocookie.com')) {
+            if (u.searchParams.get('v')) return u.searchParams.get('v');
+            const parts = u.pathname.split('/').filter(Boolean);
+            if (parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live') {
+              return parts[1] || null;
+            }
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function resolveEmbedInfo(rawUrl) {
+        const cleanUrl = normalizeRawVideoUrl(rawUrl);
+        const ytId = extractYoutubeId(cleanUrl);
+        if (ytId) {
+          return {
+            mode: 'iframe',
+            embedUrl: 'https://www.youtube.com/embed/' + encodeURIComponent(ytId) + '?rel=0&playsinline=1',
+            openUrl: cleanUrl,
+            label: 'YouTube'
+          };
+        }
+        try {
+          const uCheck = new URL(cleanUrl);
+          if ((uCheck.hostname.includes('youtube.com') || uCheck.hostname.includes('youtu.be')) && uCheck.searchParams.get('list')) {
+            const listId = uCheck.searchParams.get('list');
+            return {
+              mode: 'iframe',
+              embedUrl: 'https://www.youtube.com/embed/videoseries?list=' + encodeURIComponent(listId),
+              openUrl: cleanUrl,
+              label: 'YouTube 재생목록'
+            };
+          }
+        } catch (e) {}
+        try {
+          const u = new URL(cleanUrl);
+          // Google Drive file link -> /preview
+          if (u.hostname.includes('drive.google.com')) {
+            const m = u.pathname.match(/\/file\/d\/([^/]+)/);
+            const gid = m ? m[1] : u.searchParams.get('id');
+            if (gid) {
+              return {
+                mode: 'iframe',
+                embedUrl: `https://drive.google.com/file/d/${encodeURIComponent(gid)}/preview`,
+                openUrl: cleanUrl,
+                label: 'Google Drive'
+              };
+            }
+          }
+          // Vimeo -> player.vimeo.com
+          if (u.hostname.includes('vimeo.com') && !u.hostname.includes('player.vimeo.com')) {
+            const vid = u.pathname.split('/').filter(Boolean).pop();
+            if (vid && /^\d+$/.test(vid)) {
+              return {
+                mode: 'iframe',
+                embedUrl: `https://player.vimeo.com/video/${vid}`,
+                openUrl: cleanUrl,
+                label: 'Vimeo'
+              };
+            }
+          }
+          // Direct video file URL (.mp4, .webm, .mov, .m4v)
+          if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u.pathname)) {
+            return { mode: 'direct_video', embedUrl: cleanUrl, openUrl: cleanUrl, label: '직접 영상' };
+          }
+        } catch (e) {}
+        return { mode: 'iframe_generic', embedUrl: cleanUrl, openUrl: cleanUrl, label: '웹 링크' };
+      }
+
+      async function playVideoEntry(item, entry) {
+        const box = document.getElementById('drawerVideoPlayerBox');
+        const titleEl = document.getElementById('drawerVideoNowTitle');
+        const ytWrap = document.getElementById('drawerYoutubeFrameWrap');
+        const ytIframe = document.getElementById('drawerYoutubeIframe');
+        const localVideo = document.getElementById('drawerLocalVideoEl');
+        const speedSel = document.getElementById('drawerVideoSpeed');
+        const extLink = document.getElementById('drawerVideoExternalLink');
+        const fallbackNote = document.getElementById('drawerVideoFallbackNote');
+        const fallbackBtn = document.getElementById('drawerVideoFallbackBtn');
+
+        activeVideoId = entry.id;
+        box.classList.remove('hidden');
+        titleEl.textContent = (entry.type === 'youtube' ? '▶️ ' : '🎞️ ') + entry.title;
+
+        const ytPreviewCard = document.getElementById('drawerYoutubePreviewCard');
+        const ytThumb = document.getElementById('drawerYoutubeThumb');
+        const ytCardTitle = document.getElementById('drawerYoutubeCardTitle');
+        const ytDirectBtn = document.getElementById('drawerYoutubeWatchDirectBtn');
+        const ytTryEmbedBtn = document.getElementById('drawerYoutubeTryEmbedBtn');
+
+        // Reset players
+        localVideo.pause();
+        localVideo.classList.add('hidden');
+        ytWrap.classList.add('hidden');
+        ytPreviewCard.classList.add('hidden');
+        ytIframe.src = '';
+        speedSel.classList.add('hidden');
+        extLink.classList.add('hidden');
+        fallbackNote.classList.add('hidden');
+
+        if (entry.type === 'youtube') {
+          const info = resolveEmbedInfo(entry.url);
+          const ytId = extractYoutubeId(entry.url);
+          extLink.href = info.openUrl;
+          extLink.classList.remove('hidden');
+          fallbackBtn.href = info.openUrl;
+
+          if (info.mode === 'direct_video') {
+            localVideo.src = info.embedUrl;
+            localVideo.playbackRate = parseFloat(speedSel.value) || 1;
+            localVideo.classList.remove('hidden');
+            speedSel.classList.remove('hidden');
+            localVideo.play().catch(() => {});
+          } else if (ytId) {
+            ytThumb.src = `https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
+            ytCardTitle.textContent = entry.title;
+            ytDirectBtn.href = info.openUrl;
+            ytTryEmbedBtn.setAttribute('data-embed-url', info.embedUrl);
+            ytPreviewCard.classList.remove('hidden');
+            fallbackNote.classList.remove('hidden');
+          } else {
+            ytIframe.src = info.embedUrl;
+            ytWrap.classList.remove('hidden');
+            fallbackNote.classList.remove('hidden');
+          }
+        } else {
+          let url = memoryAudioCache[entry.id]?.blobUrl;
+          if (!url) {
+            const rec = await getAudioBlobFromDB(entry.id);
+            if (rec && rec.blob) {
+              url = URL.createObjectURL(rec.blob);
+              memoryAudioCache[entry.id] = { blobUrl: url };
+            }
+          }
+          if (!url) {
+            showToast('⚠️ 영상 데이터를 찾을 수 없습니다. 파일을 다시 추가해주세요.');
+            return;
+          }
+          localVideo.src = url;
+          localVideo.playbackRate = parseFloat(speedSel.value) || 1;
+          localVideo.classList.remove('hidden');
+          speedSel.classList.remove('hidden');
+          localVideo.play().catch(() => {});
+        }
+        renderVideoList(item);
+      }
+
+      function parseTimestampToSeconds(tsStr) {
+        const parts = tsStr.split(':').map(Number);
+        if (parts.some(isNaN)) return 0;
+        if (parts.length === 2) return parts[0] * 60 + parts[1];
+        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        return 0;
+      }
+
+      function formatSecondsToTs(sec) {
+        const total = Math.max(0, Math.floor(sec));
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function seekActiveVideo(seconds) {
+        const localVideo = document.getElementById('drawerLocalVideoEl');
+        const ytIframe = document.getElementById('drawerYoutubeIframe');
+        const ytWrap = document.getElementById('drawerYoutubeFrameWrap');
+
+        if (!localVideo.classList.contains('hidden')) {
+          localVideo.currentTime = seconds;
+          localVideo.play().catch(() => {});
+          showToast(`⏱️ ${formatSecondsToTs(seconds)} 구간으로 이동했습니다.`);
+          return;
+        }
+        if (!ytWrap.classList.contains('hidden') && ytIframe.src) {
+          const base = ytIframe.src.split('?')[0];
+          ytIframe.src = `${base}?start=${Math.floor(seconds)}&autoplay=1`;
+          showToast(`⏱️ 유튜브 ${formatSecondsToTs(seconds)} 구간으로 이동했습니다.`);
+          return;
+        }
+        showToast('⚠️ 먼저 위에서 동영상 또는 유튜브 링크를 열어주세요.');
+      }
+
+      function renderTimelineChips(notesText) {
+        const box = document.getElementById('drawerTimelineChipsBox');
+        const chipsEl = document.getElementById('drawerTimelineChips');
+        const regex = /(?:\[)?(\d{1,2}:\d{2}(?::\d{2})?)(?:\])?\s*([^\n]{0,36})/g;
+        const found = [];
+        let m;
+        while ((m = regex.exec(notesText || '')) !== null && found.length < 20) {
+          const ts = m[1];
+          const label = (m[2] || '').replace(/^[-–:]+\s*/, '').trim();
+          found.push({ ts, sec: parseTimestampToSeconds(ts), label });
+        }
+        if (found.length === 0) {
+          box.classList.add('hidden');
+          chipsEl.innerHTML = '';
+          return;
+        }
+        box.classList.remove('hidden');
+        chipsEl.innerHTML = found.map(f => `
+          <button type="button" data-seek-sec="${f.sec}" class="px-2 py-1 text-[11px] rounded-md bg-white border notion-border hover:bg-blue-50 hover:border-blue-300 text-[#37352f] flex items-center gap-1">
+            <span class="font-mono font-semibold text-[#2383e2]">${escapeHtml(f.ts)}</span>
+            ${f.label ? `<span class="truncate max-w-[140px] text-[#787774]">${escapeHtml(f.label)}</span>` : ''}
+          </button>
+        `).join('');
+
+        chipsEl.querySelectorAll('[data-seek-sec]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            seekActiveVideo(Number(btn.getAttribute('data-seek-sec')) || 0);
+          });
+        });
+      }
+
+      function renderVideoList(item) {
+        const listEl = document.getElementById('drawerVideoList');
+        const videos = Array.isArray(item.videoEntries) ? item.videoEntries : [];
+        if (videos.length === 0) {
+          listEl.innerHTML = '<div class="text-xs text-[#787774] py-1">등록된 유튜브 링크나 동영상 파일이 없습니다.</div>';
+          return;
+        }
+        listEl.innerHTML = videos.map(v => {
+          const isPlaying = v.id === activeVideoId;
+          const badge = v.type === 'youtube'
+            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-medium shrink-0">유튜브/URL</span>'
+            : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 font-medium shrink-0">파일 ${formatBytes(v.size)}</span>`;
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border ${isPlaying ? 'bg-blue-50 border-blue-300' : 'bg-white notion-border'}">
+              <button type="button" data-video-play="${v.id}" class="flex-1 min-w-0 flex items-center gap-2 text-left">
+                ${badge}
+                <span class="text-xs font-medium truncate ${isPlaying ? 'text-[#2383e2]' : 'text-[#37352f]'}">${escapeHtml(v.title)}</span>
+              </button>
+              <button type="button" data-video-del="${v.id}" title="영상/링크 삭제" class="text-xs text-[#787774] hover:text-red-600 px-1">✕</button>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-video-play]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const vid = btn.getAttribute('data-video-play');
+            const v = videos.find(x => x.id === vid);
+            if (v) playVideoEntry(item, v);
+          });
+        });
+
+        listEl.querySelectorAll('[data-video-del]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const vid = btn.getAttribute('data-video-del');
+            const target = videos.find(x => x.id === vid);
+            item.videoEntries = videos.filter(x => x.id !== vid);
+            if (activeVideoId === vid) {
+              const localVideo = document.getElementById('drawerLocalVideoEl');
+              localVideo.pause();
+              localVideo.removeAttribute('src');
+              document.getElementById('drawerYoutubeIframe').src = '';
+              document.getElementById('drawerVideoPlayerBox').classList.add('hidden');
+              activeVideoId = null;
+            }
+            if (target && target.type === 'local') {
+              await deleteAudioBlobFromDB(vid);
+            }
+            saveState();
+            renderVideoList(item);
+            showToast('🗑️ 영상/링크가 삭제되었습니다.');
+          });
+        });
+      }
+      let audioLoopEnabled = false;
+
+      function openAudioDB() {
+        if (audioDbPromise) return audioDbPromise;
+        audioDbPromise = new Promise((resolve) => {
+          try {
+            if (!window.indexedDB) return resolve(null);
+            const req = indexedDB.open(AUDIO_DB_NAME, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(AUDIO_STORE_NAME)) {
+                db.createObjectStore(AUDIO_STORE_NAME, { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+        return audioDbPromise;
+      }
+
+      async function saveAudioBlobToDB(record) {
+        const db = await openAudioDB();
+        if (!db) return false;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+            tx.objectStore(AUDIO_STORE_NAME).put(record);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (e) {
+            resolve(false);
+          }
+        });
+      }
+
+      async function getAudioBlobFromDB(audioId) {
+        const db = await openAudioDB();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(AUDIO_STORE_NAME, 'readonly');
+            const req = tx.objectStore(AUDIO_STORE_NAME).get(audioId);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function deleteAudioBlobFromDB(audioId) {
+        const db = await openAudioDB();
+        if (!db) return;
+        try {
+          const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+          tx.objectStore(AUDIO_STORE_NAME).delete(audioId);
+        } catch (e) {}
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes) return '';
+        if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+
+      function speakWordTerm(text, langLabel) {
+        try {
+          if (!window.speechSynthesis) {
+            showToast('이 브라우저에서는 개별 단어 음성 합성을 지원하지 않습니다.');
+            return;
+          }
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          if (langLabel && langLabel.includes('일본')) utter.lang = 'ja-JP';
+          else if (langLabel && langLabel.includes('중국')) utter.lang = 'zh-CN';
+          else utter.lang = 'en-US';
+          utter.rate = 0.95;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+
+      async function playAudioTrack(item, audioMeta) {
+        const playerBox = document.getElementById('drawerAudioPlayerBox');
+        const audioEl = document.getElementById('drawerAudioElement');
+        const titleEl = document.getElementById('drawerNowPlayingTitle');
+
+        let url = memoryAudioCache[audioMeta.id]?.blobUrl;
+        if (!url) {
+          const rec = await getAudioBlobFromDB(audioMeta.id);
+          if (rec && rec.blob) {
+            url = URL.createObjectURL(rec.blob);
+            memoryAudioCache[audioMeta.id] = { blobUrl: url };
+          }
+        }
+        if (!url) {
+          showToast('⚠️ 음원 데이터를 찾을 수 없습니다. 파일을 다시 추가해주세요.');
+          return;
+        }
+        activeAudioId = audioMeta.id;
+        playerBox.classList.remove('hidden');
+        titleEl.textContent = '🎵 ' + audioMeta.name;
+        audioEl.src = url;
+        audioEl.playbackRate = parseFloat(document.getElementById('drawerAudioSpeed').value) || 1;
+        audioEl.loop = audioLoopEnabled;
+        audioEl.play().catch(() => {});
+        renderAudioList(item);
+      }
+
+      function renderAudioList(item) {
+        const listEl = document.getElementById('drawerAudioList');
+        const tracks = Array.isArray(item.audioFiles) ? item.audioFiles : [];
+        if (tracks.length === 0) {
+          listEl.innerHTML = '<div class="text-xs text-[#787774] py-2">등록된 MP3 파일이 없습니다. 우측 위 <strong>+ MP3 파일 추가</strong>를 눌러 출판사 음원을 넣어보세요.</div>';
+          return;
+        }
+        listEl.innerHTML = tracks.map(tr => {
+          const isPlaying = tr.id === activeAudioId;
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border ${isPlaying ? 'bg-blue-50 border-blue-300' : 'bg-white notion-border'}">
+              <button type="button" data-audio-play="${tr.id}" class="flex-1 min-w-0 flex items-center gap-2 text-left">
+                <span class="text-xs">${isPlaying ? '▶️' : '🎵'}</span>
+                <span class="text-xs font-medium truncate ${isPlaying ? 'text-[#2383e2]' : 'text-[#37352f]'}">${escapeHtml(tr.name)}</span>
+                <span class="text-[10px] text-[#787774] shrink-0">${formatBytes(tr.size)}</span>
+              </button>
+              <button type="button" data-audio-del="${tr.id}" title="음원 삭제" class="text-xs text-[#787774] hover:text-red-600 px-1">✕</button>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-audio-play]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const aid = btn.getAttribute('data-audio-play');
+            const tr = tracks.find(t => t.id === aid);
+            if (tr) playAudioTrack(item, tr);
+          });
+        });
+
+        listEl.querySelectorAll('[data-audio-del]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const aid = btn.getAttribute('data-audio-del');
+            item.audioFiles = tracks.filter(t => t.id !== aid);
+            if (activeAudioId === aid) {
+              const audioEl = document.getElementById('drawerAudioElement');
+              audioEl.pause();
+              audioEl.removeAttribute('src');
+              document.getElementById('drawerAudioPlayerBox').classList.add('hidden');
+              activeAudioId = null;
+            }
+            await deleteAudioBlobFromDB(aid);
+            saveState();
+            renderAudioList(item);
+            render();
+            showToast('🗑️ MP3 파일이 삭제되었습니다.');
+          });
+        });
+      }
+
+      let activeDrawerItemId = null;
+      let activeWordFilter = 'unlearned';
+
+      function openItemDrawer(itemId) {
+        activeDrawerItemId = itemId;
+        const overlay = document.getElementById('itemDrawerOverlay');
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        renderItemDrawer();
+      }
+
+      function closeItemDrawer() {
+        activeDrawerItemId = null;
+        const overlay = document.getElementById('itemDrawerOverlay');
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
+
+      function renderItemDrawer() {
+        if (!activeDrawerItemId) return;
+        const item = state.items.find(i => i.id === activeDrawerItemId);
+        if (!item) {
+          closeItemDrawer();
+          return;
+        }
+        if (!Array.isArray(item.words)) item.words = [];
+        const book = getBook(item.bookId);
+
+        document.getElementById('drawerBookBadge').textContent = `${book.icon} ${book.name}`;
+        document.getElementById('drawerItemTitle').textContent = item.title;
+        document.getElementById('drawerItemMeta').innerHTML = `
+          <span>시작: ${item.startDateTime.replace('T', ' ')}</span>
+          ${item.shiftedDays > 0 ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">+${item.shiftedDays}일 순연됨</span>` : ''}
+          ${book.isVocab ? '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-semibold">영단어 줄무늬 적용</span>' : ''}
+        `;
+
+        // Steps bar inside drawer
+        const stepsBar = document.getElementById('drawerStepsBar');
+        stepsBar.innerHTML = INTERVALS.map(step => {
+          const isDone = !!item.completed[step.key];
+          const due = getStepDueDate(item, step);
+          const labelDate = step.hours > 0 ? `${toShortDate(due)} ${toShortTime(due)}` : toShortDate(due);
+          return `
+            <button data-drawer-step="${step.key}" class="p-1.5 rounded-md border text-center text-[11px] transition-colors ${isDone ? 'bg-[#0f7b6c]/15 border-[#0f7b6c]/40 text-[#0f7b6c] font-semibold' : 'bg-[#f7f7f5] notion-border hover:bg-black/5'}">
+              <div>${isDone ? '✓' : '○'} ${step.label}</div>
+              <div class="text-[10px] opacity-80">${labelDate}</div>
+            </button>
+          `;
+        }).join('');
+
+        stepsBar.querySelectorAll('[data-drawer-step]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            toggleStep(item.id, btn.getAttribute('data-drawer-step'));
+            renderItemDrawer();
+          });
+        });
+
+        // Video & Script
+        renderVideoList(item);
+        document.getElementById('drawerScriptInput').value = item.scriptText || '';
+
+        // Audio files
+        renderAudioList(item);
+
+        // Notes
+        document.getElementById('drawerNotesInput').value = item.notes || '';
+        renderTimelineChips(item.notes || '');
+
+        // Words stats & filter buttons
+        const total = item.words.length;
+        const learnedCount = item.words.filter(w => w.learned).length;
+        const unlearnedCount = total - learnedCount;
+        document.getElementById('drawerWordStats').textContent = `(남은 단어 ${unlearnedCount} / 전체 ${total}개)`;
+
+        document.querySelectorAll('.word-filter-btn').forEach(btn => {
+          const wf = btn.getAttribute('data-wfilter');
+          const active = wf === activeWordFilter;
+          btn.classList.toggle('bg-white', active);
+          btn.classList.toggle('shadow-sm', active);
+          btn.classList.toggle('text-[#37352f]', active);
+          btn.classList.toggle('text-[#787774]', !active);
+        });
+
+        const visibleWords = item.words.filter(w => {
+          if (activeWordFilter === 'unlearned') return !w.learned;
+          if (activeWordFilter === 'learned') return w.learned;
+          return true;
+        });
+
+        const wordsListEl = document.getElementById('drawerWordsList');
+        if (visibleWords.length === 0) {
+          wordsListEl.innerHTML = `
+            <div class="p-6 text-center text-xs text-[#787774] bg-[#f7f7f5]/40">
+              ${total === 0
+                ? '등록된 단어가 없습니다. 위 입력칸이나 "📋 출판사 자료 붙여넣기"로 단어를 추가해보세요.'
+                : (activeWordFilter === 'unlearned' ? '🎉 모든 단어를 암기 완료했습니다!' : '해당하는 단어가 없습니다.')}
+            </div>
+          `;
+        } else {
+          wordsListEl.innerHTML = visibleWords.map((w, idx) => {
+            const rowBg = getZebraClass(book.isVocab, idx);
+            return `
+              <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 ${rowBg}">
+                <label class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
+                  <input type="checkbox" data-word-toggle="${w.id}" ${w.learned ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded text-[#0f7b6c] cursor-pointer" />
+                  <div class="min-w-0 flex-1 ${w.learned ? 'opacity-50 line-through' : ''}">
+                    <div class="flex flex-wrap items-baseline gap-2">
+                      <span class="text-sm font-bold text-[#37352f]">${escapeHtml(w.term)}</span>
+                      <span class="text-xs text-[#37352f]">${escapeHtml(w.meaning)}</span>
+                    </div>
+                    ${w.example ? `<div class="text-[11px] text-[#787774] mt-0.5">${escapeHtml(w.example)}</div>` : ''}
+                  </div>
+                </label>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button data-word-speak="${escapeHtml(w.term)}" title="발음 듣기" class="text-xs px-1.5 py-1 rounded hover:bg-black/5 text-[#2383e2]">🔊</button>
+                  <button data-word-delete="${w.id}" title="단어 삭제" class="text-xs text-[#787774] hover:text-red-600 px-1.5 py-0.5">✕</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          wordsListEl.querySelectorAll('[data-word-toggle]').forEach(chk => {
+            chk.addEventListener('change', () => {
+              const wid = chk.getAttribute('data-word-toggle');
+              const target = item.words.find(w => w.id === wid);
+              if (target) {
+                target.learned = chk.checked;
+                saveState();
+                render();
+                renderItemDrawer();
+              }
+            });
+          });
+
+          wordsListEl.querySelectorAll('[data-word-speak]').forEach(btn => {
+            btn.addEventListener('click', e => {
+              e.preventDefault();
+              e.stopPropagation();
+              speakWordTerm(btn.getAttribute('data-word-speak'), book.lang);
+            });
+          });
+
+          wordsListEl.querySelectorAll('[data-word-delete]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const wid = btn.getAttribute('data-word-delete');
+              item.words = item.words.filter(w => w.id !== wid);
+              saveState();
+              render();
+              renderItemDrawer();
+            });
+          });
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function render() {
+        renderSidebar();
+        renderHeader();
+        const main = document.getElementById('mainContent');
+        if (state.currentView === 'today') {
+          renderTodayView(main);
+        } else if (state.currentView === 'database') {
+          renderDatabaseView(main);
+        } else {
+          renderGuideView(main);
+        }
+      }
+
+      // Sidebar & Modal Controls
+      function openStudyModal() {
+        const select = document.getElementById('studyBookSelect');
+        select.innerHTML = state.books.map(b => `<option value="${b.id}" ${state.selectedBookId === b.id ? 'selected' : ''}>${b.icon} ${escapeHtml(b.name)} ${b.isVocab ? '(영단어)' : ''}</option>`).join('');
+        document.getElementById('studyStartInput').value = `${state.simDate}T13:50`;
+        document.getElementById('studyModal').classList.remove('hidden');
+        document.getElementById('studyModal').classList.add('flex');
+      }
+
+      function closeStudyModal() {
+        document.getElementById('studyModal').classList.add('hidden');
+        document.getElementById('studyModal').classList.remove('flex');
+      }
+
+      function openBookModal() {
+        document.getElementById('bookModal').classList.remove('hidden');
+        document.getElementById('bookModal').classList.add('flex');
+      }
+
+      function closeBookModal() {
+        document.getElementById('bookModal').classList.add('hidden');
+        document.getElementById('bookModal').classList.remove('flex');
+      }
+
+      function closeMobileSidebar() {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebarOverlay').classList.add('hidden');
+      }
+
+      document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.remove('-translate-x-full');
+        document.getElementById('sidebarOverlay').classList.remove('hidden');
+      });
+      document.getElementById('closeSidebarBtn').addEventListener('click', closeMobileSidebar);
+      document.getElementById('sidebarOverlay').addEventListener('click', closeMobileSidebar);
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.currentView = btn.getAttribute('data-view');
+          saveState();
+          render();
+          closeMobileSidebar();
+        });
+      });
+
+      document.getElementById('openStudyModalBtn').addEventListener('click', openStudyModal);
+      document.getElementById('mobileAddBtn').addEventListener('click', openStudyModal);
+      document.getElementById('closeStudyModal').addEventListener('click', closeStudyModal);
+      document.getElementById('cancelStudyModal').addEventListener('click', closeStudyModal);
+
+      document.getElementById('openBookModalBtn').addEventListener('click', openBookModal);
+      document.getElementById('closeBookModal').addEventListener('click', closeBookModal);
+      document.getElementById('cancelBookModal').addEventListener('click', closeBookModal);
+
+      document.getElementById('studyForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const bookId = document.getElementById('studyBookSelect').value;
+        const title = document.getElementById('studyTitleInput').value.trim();
+        const startDateTime = document.getElementById('studyStartInput').value;
+        const memo = document.getElementById('studyMemoInput').value.trim();
+        if (!title || !startDateTime) return;
+
+        const newItemId = 'item-' + Date.now();
+        const openAfter = document.getElementById('studyOpenAfterSave').checked;
+        state.items.unshift({
+          id: newItemId,
+          bookId,
+          title,
+          startDateTime,
+          memo,
+          shiftedDays: 0,
+          completed: { h1: false, d1: false, d3: false, d7: false, d15: false, d30: false }
+        });
+        saveState();
+        document.getElementById('studyForm').reset();
+        document.getElementById('studyOpenAfterSave').checked = true;
+        closeStudyModal();
+        render();
+        if (openAfter) {
+          openItemDrawer(newItemId);
+          showToast('🎬 학습이 생성되었습니다. 아래에서 컴퓨터 영상이나 자료를 올려보세요!');
+        } else {
+          showToast('✅ 새 학습 기록과 6단계 에빙하우스 복습일이 생성되었습니다.');
+        }
+      });
+
+      document.getElementById('bookForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('bookNameInput').value.trim();
+        const lang = document.getElementById('bookLangInput').value.trim() || '외국어';
+        const icon = document.getElementById('bookIconInput').value.trim() || '📘';
+        const isVocab = document.getElementById('bookIsVocabInput').checked;
+        if (!name) return;
+
+        const newBook = { id: 'book-' + Date.now(), name, lang, icon, isVocab };
+        state.books.push(newBook);
+        state.selectedBookId = newBook.id;
+        saveState();
+        document.getElementById('bookForm').reset();
+        document.getElementById('bookIsVocabInput').checked = true;
+        closeBookModal();
+        render();
+        showToast(`📚 "${name}" 교재가 추가되었습니다.`);
+      });
+
+      document.getElementById('simDateInput').addEventListener('change', e => {
+        if (!e.target.value) return;
+        state.simDate = e.target.value;
+        const shifted = applyAutoShift(true);
+        saveState();
+        render();
+        if (shifted > 0) {
+          showToast(`📅 ${state.simDate} 기준, 미학습 ${shifted}개 항목이 자동 순연되었습니다.`);
+        }
+      });
+
+      document.getElementById('nextDayBtn').addEventListener('click', () => {
+        const [y, m, d] = state.simDate.split('-').map(Number);
+        const next = new Date(y, m - 1, d + 1);
+        state.simDate = toDateStr(next);
+        const shifted = applyAutoShift(true);
+        saveState();
+        render();
+        showToast(shifted > 0
+          ? `⏩ ${state.simDate}로 이동! 미학습 ${shifted}개 항목이 +1일 자동 순연됨`
+          : `⏩ ${state.simDate}로 이동했습니다.`
+        );
+      });
+
+      document.getElementById('resetTodayBtn').addEventListener('click', () => {
+        state.simDate = getDefaultTodayStr();
+        saveState();
+        render();
+      });
+
+      document.getElementById('autoShiftToggle').addEventListener('change', e => {
+        state.autoShift = e.target.checked;
+        if (state.autoShift) applyAutoShift(true);
+        saveState();
+        render();
+        showToast(state.autoShift ? '🔄 미학습 자동 +1일 순연이 켜졌습니다.' : '⏸️ 자동 순연이 일시 중지되었습니다.');
+      });
+
+      document.getElementById('zebraThemeSelect').addEventListener('change', e => {
+        state.zebraTheme = e.target.value;
+        saveState();
+        render();
+      });
+
+      document.getElementById('applyAutoShiftNowBtn').addEventListener('click', () => {
+        if (!state.autoShift) {
+          showToast('⚠️ 자동 순연 스위치가 꺼져 있습니다.');
+          return;
+        }
+        applyAutoShift(false);
+        render();
+      });
+
+      document.getElementById('cancelConfirmAction').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirmActionModal').addEventListener('click', e => {
+        if (e.target.id === 'confirmActionModal') closeConfirmModal();
+      });
+      document.getElementById('submitConfirmAction').addEventListener('click', () => {
+        if (typeof pendingConfirmCallback === 'function') {
+          pendingConfirmCallback();
+        }
+        closeConfirmModal();
+      });
+
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        openConfirmModal(
+          '🗑️ 모든 예시 교재·기록 비우기',
+          '등록된 모든 교재와 학습 기록을 비우고 빈 상태에서 새로 시작할까요?',
+          '전체 비우기',
+          () => {
+            state.books = [];
+            state.items = [];
+            state.selectedBookId = 'all';
+            saveState();
+            render();
+            showToast('🧹 모든 교재와 학습 기록을 비웠습니다. + 교재를 눌러 등록해보세요.');
+          }
+        );
+      });
+
+      document.getElementById('exportBackupBtn').addEventListener('click', () => {
+        try {
+          const payload = JSON.stringify(state, null, 2);
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `ebbinghaus_backup_${state.simDate || 'data'}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('💾 학습 데이터 백업(.json) 파일이 저장되었습니다.');
+        } catch (err) {
+          showToast('⚠️ 백업 파일 생성 중 오류가 발생했습니다.');
+        }
+      });
+
+      document.getElementById('importBackupInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || !Array.isArray(parsed.books) || !Array.isArray(parsed.items)) {
+              showToast('⚠️ 올바른 학습 백업(.json) 파일이 아닙니다.');
+              return;
+            }
+            state = parsed;
+            saveState();
+            render();
+            showToast(`📂 백업 복원 완료! (교재 ${state.books.length}개 · 단원 ${state.items.length}개)`);
+          } catch (err) {
+            showToast('⚠️ 백업 파일을 읽을 수 없습니다.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('resetDemoBtn').addEventListener('click', () => {
+        state = createDefaultState();
+        saveState();
+        render();
+        showToast('↺ 초기 샘플 데이터로 복원되었습니다.');
+      });
+
+      document.getElementById('drawerAudioFileInput').addEventListener('change', async e => {
+        const item = state.items.find(i => i.id === activeDrawerItemId);
+        const files = Array.from(e.target.files || []);
+        if (!item || files.length === 0) return;
+        if (!Array.isArray(item.audioFiles)) item.audioFiles = [];
+
+        let lastAdded = null;
+        for (let idx = 0; idx < files.length; idx++) {
+          const file = files[idx];
+          const aid = 'aud-' + Date.now() + '-' + idx;
+          const blobUrl = URL.createObjectURL(file);
+          memoryAudioCache[aid] = { blobUrl };
+          await saveAudioBlobToDB({ id: aid, itemId: item.id, name: file.name, size: file.size, blob: file });
+          const meta = { id: aid, name: file.name, size: file.size };
+          item.audioFiles.push(meta);
+          lastAdded = meta;
+        }
+        e.target.value = '';
+        saveState();
+        renderAudioList(item);
+        render();
+        if (lastAdded) {
+          playAudioTrack(item, lastAdded);
+        }
+        showToast(`🎧 MP3 파일 ${files.length}개가 추가되었습니다.`);
+      });
+
+      document.getElementById('drawerAudioSpeed').addEventListener('change', e => {
+        const audioEl = document.getElementById('drawerAudioElement');
+        audioEl.playbackRate = parseFloat(e.target.value) || 1;
+      });
+
+      document.getElementById('drawerAudioLoopBtn').addEventListener('click', () => {
+        audioLoopEnabled = !audioLoopEnabled;
+        const audioEl = document.getElementById('drawerAudioElement');
+        audioEl.loop = audioLoopEnabled;
+        const btn = document.getElementById('drawerAudioLoopBtn');
+        btn.textContent = audioLoopEnabled ? '🔁 반복 ON' : '🔁 반복 OFF';
+        btn.classList.toggle('bg-blue-100', audioLoopEnabled);
+        btn.classList.toggle('text-[#2383e2]', audioLoopEnabled);
+      });
+
+      document.getElementById('drawerYoutubeForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const item = state.items.find(i => i.id === activeDrawerItemId);
+        if (!item) return;
+        const rawInput = document.getElementById('drawerYoutubeUrlInput').value.trim();
+        const url = normalizeRawVideoUrl(rawInput);
+        const customTitle = document.getElementById('drawerYoutubeTitleInput').value.trim();
+        if (!url) return;
+        if (!Array.isArray(item.videoEntries)) item.videoEntries = [];
+
+        const info = resolveEmbedInfo(url);
+        const ytId = extractYoutubeId(url);
+        let resolvedTitle = customTitle || (ytId ? `유튜브 강의 (${ytId})` : `${info.label} 영상`);
+        if (!customTitle && ytId) {
+          try {
+            const resp = await fetch('https://noembed.com/embed?url=' + encodeURIComponent(url));
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data && data.title) resolvedTitle = data.title;
+            }
+          } catch (err) {}
+        }
+
+        const entry = {
+          id: 'vid-' + Date.now(),
+          type: 'youtube',
+          url,
+          title: resolvedTitle
+        };
+        item.videoEntries.unshift(entry);
+        saveState();
+        document.getElementById('drawerYoutubeForm').reset();
+        renderVideoList(item);
+        playVideoEntry(item, entry);
+        showToast('🎬 영상 링크가 추가되었습니다.');
+      });
+
+      document.getElementById('drawerVideoFileInput').addEventListener('change', async e => {
+        const item = state.items.find(i => i.id === activeDrawerItemId);
+        const files = Array.from(e.target.files || []);
+        if (!item || files.length === 0) return;
+        if (!Array.isArray(item.videoEntries)) item.videoEntries = [];
+
+        let lastAdded = null;
+        for (let idx = 0; idx < files.length; idx++) {
+          const file = files[idx];
+          const vid = 'vid-' + Date.now() + '-' + idx;
+          const blobUrl = URL.createObjectURL(file);
+          memoryAudioCache[vid] = { blobUrl };
+          await saveAudioBlobToDB({ id: vid, itemId: item.id, name: file.name, size: file.size, blob: file });
+          const entry = { id: vid, type: 'local', title: file.name, size: file.size };
+          item.videoEntries.unshift(entry);
+          lastAdded = entry;
+        }
+        e.target.value = '';
+        saveState();
+        renderVideoList(item);
+        if (lastAdded) playVideoEntry(item, lastAdded);
+        showToast(`🎞️ 동영상 파일 ${files.length}개가 추가되었습니다.`);
+      });
+
+      document.getElementById('drawerVideoSpeed').addEventListener('change', e => {
+        const localVideo = document.getElementById('drawerLocalVideoEl');
+        localVideo.playbackRate = parseFloat(e.target.value) || 1;
+      });
+
+      document.getElementById('saveDrawerScriptBtn').addEventListener('click', () => {
+        const item = state.items.find(i => i.id === activeDrawerItemId);
+        if (!item) return;
+        item.scriptText = document.getElementById('drawerScriptInput').value;
+        saveState();
+        showToast('📜 영상 스크립트가 저장되었습니다.');
+      });
+
+      function buildTimelineAndSummary(scriptText, title) {
+        const lines = scriptText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        // Match [0:00], (0:00), 0:00, 00:00:00 at start of line
+        const tsRegex = /^[\[(]?(\d{1,2}:\d{2}(?::\d{2})?)[\])]?\s*(?:[-–:]\s*)?(.*)$/;
+        const timelineItems = [];
+        const plainSentences = [];
+
+        for (let i = 0; i < lines.length; i++) {
+          const m = lines[i].match(tsRegex);
+          if (m) {
+            const ts = m[1];
+            const chunks = [];
+            if (m[2] && m[2].trim()) chunks.push(m[2].trim());
+            // Collect following non-timestamp lines belonging to this timestamp (up to 3 lines)
+            while (i + 1 < lines.length && !tsRegex.test(lines[i + 1]) && chunks.length < 3) {
+              chunks.push(lines[i + 1].trim());
+              i++;
+            }
+            const body = chunks.join(' ').replace(/\s+/g, ' ').trim();
+            if (body) {
+              timelineItems.push(`- [${ts}] ${body}`);
+            }
+          } else {
+            plainSentences.push(lines[i]);
+          }
+        }
+
+        const allTextPool = timelineItems.length > 0
+          ? timelineItems.map(t => t.replace(/^- \[[^\]]+\]\s*/, ''))
+          : plainSentences;
+
+        const summaryPick = [];
+        const seen = new Set();
+        allTextPool.forEach(line => {
+          const clean = line.replace(/\s+/g, ' ').trim();
+          if (clean.length >= 10 && !seen.has(clean) && summaryPick.length < 5) {
+            seen.add(clean);
+            summaryPick.push(`- ${clean}`);
+          }
+        });
+        if (summaryPick.length === 0 && allTextPool.length > 0) {
+          allTextPool.slice(0, 4).forEach(l => summaryPick.push(`- ${l}`));
+        }
+
+        // Extract foreign-language example phrases/sentences (containing Latin letters)
+        const examplePick = [];
+        const seenEx = new Set();
+        allTextPool.forEach(line => {
+          if (/[A-Za-z]{3,}/.test(line) && !seenEx.has(line) && examplePick.length < 5) {
+            seenEx.add(line);
+            examplePick.push(`- ${line}`);
+          }
+        });
+
+        const out = [];
+        out.push(`📌 [${title}] 핵심 내용 요약`);
+        out.push(...(summaryPick.length ? summaryPick : ['- (본문에서 요약할 문장을 찾지 못했습니다)']));
+        if (examplePick.length > 0) {
+          out.push('');
+          out.push('💡 주요 표현 · 예문');
+          out.push(...examplePick);
+        }
+        out.push('');
+        out.push('⏱️ 타임라인별 내용 정리');
+        if (timelineItems.length > 0) {
+          out.push(...timelineItems.slice(0, 30));
+        } else {
+          const chunkCount = Math.min(5, Math.max(1, Math.ceil(plainSentences.length / 3)));
+          const chunkSize = Math.ceil(plainSentences.length / chunkCount);
+          for (let c = 0; c < chunkCount; c++) {
+            const slice = plainSentences.slice(c * chunkSize, (c + 1) * chunkSize);
+            if (slice.length > 0) {
+              out.push(`- [구간 ${c + 1}] ${slice.join(' ')}`);
+            }
+          }
+        }
+        return out.join('\n');
+      }
+
+      document.getElementById('drawerNotesInput').addEventListener('input', e => {
+        renderTimelineChips(e.target.value);
+      });
+
+      const GEMINI_KEY_STORAGE = 'notion_ebbinghaus_gemini_key_v1';
+
+      function getSavedGeminiKey() {
+        try {
+          return localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function updateAiKeyStatusDot() {
+        const dot = document.getElementById('aiKeyStatusDot');
+        if (!dot) return;
+        const hasKey = !!getSavedGeminiKey();
+        dot.classList.toggle('bg-[#0f7b6c]', hasKey);
+        dot.classList.toggle('bg-gray-300', !hasKey);
+        dot.title = hasKey ? 'AI 자동 요약 활성화됨' : 'API 키 미설정';
+      }
+
+      function openAiSettingsModal(errorMsg = '') {
+        document.getElementById('geminiApiKeyInput').value = getSavedGeminiKey();
+        const errBanner = document.getElementById('aiSettingsErrorBanner');
+        const okBanner = document.getElementById('aiSettingsSuccessBanner');
+        okBanner.classList.add('hidden');
+        if (errorMsg) {
+          errBanner.textContent = '⚠️ ' + errorMsg;
+          errBanner.classList.remove('hidden');
+        } else {
+          errBanner.classList.add('hidden');
+        }
+        const m = document.getElementById('aiSettingsModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function closeAiSettingsModal() {
+        const m = document.getElementById('aiSettingsModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      async function callGeminiModel(apiKey, modelName, parts) {
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts }] })
+          }
+        );
+        const data = await resp.json();
+        if (!resp.ok) {
+          const msg = data?.error?.message || `HTTP ${resp.status} 오류`;
+          const err = new Error(msg);
+          err.status = resp.status;
+          throw err;
+        }
+        const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+        if (!text) throw new Error('AI 응답이 비어 있습니다.');
+        return text;
+      }
+
+      async function summarizeWithGeminiAPI(apiKey, item, ytUrl, scriptText) {
+        const prompt = [
+          `다음 외국어 학습 강의("${item.title}")의 내용을 공부하기 쉽게 한국어로 정리해줘.`,
+          `반드시 아래 형식 그대로 작성해줘:`,
+          `📌 [${item.title}] 핵심 내용 요약`,
+          `- (핵심 내용 3~5줄)`,
+          ``,
+          `💡 꼭 외워야 할 핵심 표현 · 문법 포인트`,
+          `- (표현/예문과 뜻 정리)`,
+          ``,
+          `⏱️ 시간대별 타임라인 정리`,
+          `- [00:00] (해당 구간에서 가르치는 실제 내용 요약)`
+        ].join('\n');
+
+        const parts = [];
+        const ytId = ytUrl ? extractYoutubeId(ytUrl) : null;
+        if (ytId) {
+          // Strip playlist/tracking params so Gemini API receives canonical watch URL
+          parts.push({ fileData: { fileUri: `https://www.youtube.com/watch?v=${ytId}` } });
+        }
+        if (scriptText) {
+          parts.push({ text: `[영상 스크립트/자막]\n${scriptText}\n\n${prompt}` });
+        } else {
+          parts.push({ text: prompt });
+        }
+
+        try {
+          return await callGeminiModel(apiKey, 'gemini-3.5-flash-lite', parts);
+        } catch (err) {
+          // If key error, fail immediately without fallback
+          if (/api key|invalid|permission|quota/i.test(err.message)) throw err;
+          // Fallback once to gemini-3.5-flash if flash-lite fails
+          return await callGeminiModel(apiKey, 'gemini-3.5-flash', parts);
+        }
+      }
+
+      document.getElementById('openAiSettingsBtn').addEventListener('click', () => openAiSettingsModal(''));
+      document.getElementById('drawerOpenAiSettingsBtn').addEventListener('click', () => openAiSettingsModal(''));
+
+      document.getElementById('testGeminiKeyBtn').addEventListener('click', async () => {
+        const key = document.getElementById('geminiApiKeyInput').value.trim();
+        const errBanner = document.getElementById('aiSettingsErrorBanner');
+        const okBanner = document.getElementById('aiSettingsSuccessBanner');
+        errBanner.classList.add('hidden');
+        okBanner.classList.add('hidden');
+        if (!key) {
+          errBanner.textContent = '⚠️ 먼저 API 키를 입력해 주세요.';
+          errBanner.classList.remove('hidden');
+          return;
+        }
+        const btn = document.getElementById('testGeminiKeyBtn');
+        btn.disabled = true;
+        btn.textContent = '테스트 중...';
+        try {
+          await callGeminiModel(key, 'gemini-3.5-flash-lite', [{ text: 'Say OK in one word.' }]);
+          try { localStorage.setItem(GEMINI_KEY_STORAGE, key); } catch (e) {}
+          updateAiKeyStatusDot();
+          okBanner.textContent = '✅ API 키가 정상적으로 연결되고 자동 저장되었습니다!';
+          okBanner.classList.remove('hidden');
+        } catch (err) {
+          errBanner.textContent = `❌ 연결 실패: ${err.message}`;
+          errBanner.classList.remove('hidden');
+        }
+        btn.disabled = false;
+        btn.textContent = '🔌 키 연결 테스트';
+      });
+      document.getElementById('toggleGeminiKeyVisBtn').addEventListener('click', () => {
+        const inp = document.getElementById('geminiApiKeyInput');
+        const btn = document.getElementById('toggleGeminiKeyVisBtn');
+        const isPw = inp.type === 'password';
+        inp.type = isPw ? 'text' : 'password';
+        btn.textContent = isPw ? '🙈 숨김' : '👁️ 보기';
+      });
+      document.getElementById('closeAiSettingsModal').addEventListener('click', closeAiSettingsModal);
+      document.getElementById('cancelAiSettingsModal').addEventListener('click', closeAiSettingsModal);
+      document.getElementById('aiSettingsModal').addEventListener('click', e => {
+        if (e.target.id === 'aiSettingsModal') closeAiSettingsModal();
+      });
+
+      document.getElementById('aiSettingsForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const key = document.getElementById('geminiApiKeyInput').value.trim();
+        try {
+          if (key) localStorage.setItem(GEMINI_KEY_STORAGE, key);
+          else localStorage.removeItem(GEMINI_KEY_STORAGE);
+        } catch (err) {}
+        updateAiKeyStatusDot();
+        closeAiSettingsModal();
+        showToast(key ? '✨ Gemini API 키가 저장되었습니다! 이제 앱에서 바로 자동 요약이 가능합니다.' : 'API 키가 비워졌습니다.');
+      });
+
+      document.getElementById('clearGeminiKeyBtn').addEventListener('click', () => {
+        try { localStorage.removeItem(GEMINI_KEY_STORAGE); } catch (err) {}
+        document.getElementById('geminiApiKeyInput').value = '';
+        updateAiKeyStatusDot();
+        showToast('🗑️ 저장된 API 키를 삭제했습니다.');
+      });
+
+      document.getElementById('aiSummarizeScriptBtn').addEventListener('click', async () => {
+        const item = state.items.find(i => i.id === activeDrawerItemId);
+        if (!item) return;
+        const btn = document.getElementById('aiSummarizeScriptBtn');
+        const script = document.getElementById('drawerScriptInput').value.trim();
+        const notesEl = document.getElementById('drawerNotesInput');
+        const videos = Array.isArray(item.videoEntries) ? item.videoEntries : [];
+        const yt = videos.find(v => v.type === 'youtube' && extractYoutubeId(v.url));
+        const apiKey = getSavedGeminiKey();
+
+        let generated = '';
+
+        if (apiKey && (yt || script)) {
+          const origLabel = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = '⏳ AI 영상 분석·정리 중...';
+          try {
+            generated = await summarizeWithGeminiAPI(apiKey, item, yt ? yt.url : '', script);
+            if (script) item.scriptText = script;
+          } catch (err) {
+            btn.disabled = false;
+            btn.textContent = origLabel;
+            const isKeyIssue = /api key|key not valid|permission|401|403/i.test(err.message);
+            if (isKeyIssue) {
+              openAiSettingsModal(`API 키 오류: ${err.message}`);
+            } else {
+              showToast(`⚠️ AI 영상 분석 오류: ${err.message}`);
+            }
+            return;
+          }
+          btn.disabled = false;
+          btn.textContent = origLabel;
+        } else if (script) {
+          generated = buildTimelineAndSummary(script, item.title);
+          item.scriptText = script;
+        } else if (yt) {
+          showToast('✨ 유튜브 URL만으로 자동 정리하려면 무료 Gemini API 키를 1회 설정해 주세요!');
+          openAiSettingsModal();
+          return;
+        } else {
+          showToast('ℹ️ 유튜브 링크를 추가하거나 스크립트란에 내용을 붙여넣어 주세요.');
+          return;
+        }
+
+        const existing = notesEl.value.trim();
+        if (existing && (existing === generated || existing.includes(generated))) {
+          showToast('ℹ️ 이미 동일한 타임라인·요약 내용이 노트에 있습니다.');
+          return;
+        }
+        notesEl.value = existing ? `${generated}\n\n--- 기존 노트 ---\n${existing}` : generated;
+        item.notes = notesEl.value;
+        saveState();
+        renderTimelineChips(notesEl.value);
+        showToast('✨ 타임라인과 핵심 요약이 학습 노트에 자동 정리되었습니다!');
+      });
+
+      document.getElementById('copyAiPromptBtn').addEventListener('click', () => {
+        const item = state.items.find(i => i.id === activeDrawerItemId);
+        if (!item) return;
+        const videos = Array.isArray(item.videoEntries) ? item.videoEntries : [];
+        const yt = videos.find(v => v.type === 'youtube');
+        const script = document.getElementById('drawerScriptInput').value.trim();
+        const promptLines = [
+          `다음 외국어 학습 영상(${item.title})의 내용을 공부하기 쉽게 정리해줘.`,
+          yt ? `영상 URL: ${yt.url}` : '',
+          script ? `\n[스크립트/자막]\n${script}` : '',
+          `\n[요청 형식]\n1. 핵심 요약 (3~5줄)\n2. 시간대별 타임라인 정리 (00:00 형식)\n3. 꼭 외워야 할 핵심 표현/문법 포인트`
+        ].filter(Boolean).join('\n');
+
+        try {
+          navigator.clipboard.writeText(promptLines);
+        } catch (err) {
+          const ta = document.createElement('textarea');
+          ta.value = promptLines;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showToast('🤖 Gemini에 바로 붙여넣을 타임라인·요약 질문이 복사되었습니다!');
+      });
+
+      document.getElementById('copyDrawerScriptBtn').addEventListener('click', () => {
+        const text = document.getElementById('drawerScriptInput').value;
+        if (!text.trim()) {
+          showToast('복사할 스크립트 내용이 없습니다.');
+          return;
+        }
+        try {
+          navigator.clipboard.writeText(text);
+        } catch (err) {
+          const ta = document.getElementById('drawerScriptInput');
+          ta.select();
+          document.execCommand('copy');
+        }
+        showToast('📋 스크립트 내용이 클립보드에 복사되었습니다.');
+      });
+
+      document.getElementById('drawerYoutubeTryEmbedBtn').addEventListener('click', () => {
+        const btn = document.getElementById('drawerYoutubeTryEmbedBtn');
+        const embedUrl = btn.getAttribute('data-embed-url');
+        if (!embedUrl) return;
+        document.getElementById('drawerYoutubePreviewCard').classList.add('hidden');
+        const ytWrap = document.getElementById('drawerYoutubeFrameWrap');
+        const ytIframe = document.getElementById('drawerYoutubeIframe');
+        ytIframe.src = embedUrl;
+        ytWrap.classList.remove('hidden');
+      });
+
+      document.getElementById('closeItemDrawer').addEventListener('click', () => {
+        const audioEl = document.getElementById('drawerAudioElement');
+        if (audioEl) audioEl.pause();
+        const localVideo = document.getElementById('drawerLocalVideoEl');
+        if (localVideo) localVideo.pause();
+        const ytIframe = document.getElementById('drawerYoutubeIframe');
+        if (ytIframe) ytIframe.src = '';
+        closeItemDrawer();
+      });
+      document.getElementById('itemDrawerOverlay').addEventListener('click', e => {
+        if (e.target.id === 'itemDrawerOverlay') closeItemDrawer();
+      });
+
+      document.getElementById('dedupeDrawerNotesBtn').addEventListener('click', () => {
+        const item = state.items.find(i => i.id === activeDrawerItemId);
+        if (!item) return;
+        const notesEl = document.getElementById('drawerNotesInput');
+        const raw = notesEl.value.trim();
+        if (!raw) {
+          showToast('정리할 노트 내용이 없습니다.');
+          return;
+        }
+        // Split by "--- 기존 노트 ---" blocks first, deduplicate identical blocks, then deduplicate repeated non-empty lines within/across blocks
+        const blocks = raw.split(/\n*--- 기존 노트 ---\n*/).map(b => b.trim()).filter(Boolean);
+        const uniqueBlocks = [];
+        const seenBlocks = new Set();
+        blocks.forEach(b => {
+          if (!seenBlocks.has(b)) {
+            seenBlocks.add(b);
+            uniqueBlocks.push(b);
+          }
+        });
+
+        let cleaned = uniqueBlocks.join('\n\n--- 기존 노트 ---\n');
+        // Also remove consecutive or repeated identical section blocks starting with 📌
+        const lines = cleaned.split(/\r?\n/);
+        const resultLines = [];
+        const seenLineKeys = new Set();
+        for (const line of lines) {
+          const t = line.trim();
+          if (t === '--- 기존 노트 ---' || t === '') {
+            resultLines.push(line);
+            continue;
+          }
+          if (!seenLineKeys.has(t)) {
+            seenLineKeys.add(t);
+            resultLines.push(line);
+          }
+        }
+        cleaned = resultLines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/(\n*--- 기존 노트 ---\n*)+$/g, '').trim();
+
+        if (cleaned === raw) {
+          showToast('✅ 중복된 내용이 없습니다.');
+          return;
+        }
+        notesEl.value = cleaned;
+        item.notes = cleaned;
+        saveState();
+        renderTimelineChips(cleaned);
+        showToast('🧹 노트의 중복된 내용을 깔끔하게 삭제했습니다.');
+      });
+
+      document.getElementById('clearDrawerNotesBtn').addEventListener('click', () => {
+        const item = state.items.find(i => i.id === activeDrawerItemId);
+        if (!item) return;
+        const notesEl = document.getElementById('drawerNotesInput');
+        if (!notesEl.value.trim()) return;
+        openConfirmModal(
+          '⚠️ 학습 노트를 비울까요?',
+          '현재 작성된 학습 노트 내용이 모두 지워집니다.',
+          '노트 비우기',
+          () => {
+            notesEl.value = '';
+            item.notes = '';
+            saveState();
+            renderTimelineChips('');
+            showToast('🗑️ 학습 노트를 비웠습니다.');
+          }
+        );
+      });
+
+      document.getElementById('saveDrawerNotesBtn').addEventListener('click', () => {
+        const item = state.items.find(i => i.id === activeDrawerItemId);
+        if (!item) return;
+        item.notes = document.getElementById('drawerNotesInput').value;
+        saveState();
+        showToast('📝 학습 노트가 저장되었습니다.');
+      });
+
+      document.getElementById('toggleBulkPasteBtn').addEventListener('click', () => {
+        document.getElementById('bulkPasteBox').classList.toggle('hidden');
+      });
+      document.getElementById('cancelBulkPasteBtn').addEventListener('click', () => {
+        document.getElementById('bulkPasteBox').classList.add('hidden');
+      });
+
+      document.getElementById('applyBulkPasteBtn').addEventListener('click', () => {
+        const item = state.items.find(i => i.id === activeDrawerItemId);
+        if (!item) return;
+        const raw = document.getElementById('bulkPasteTextarea').value.trim();
+        if (!raw) return;
+        if (!Array.isArray(item.words)) item.words = [];
+
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        let added = 0;
+        lines.forEach((line, idx) => {
+          let parts = line.split('\t');
+          if (parts.length < 2) parts = line.split(/\s+[-–:]\s+|,\s*/);
+          const term = (parts[0] || '').trim();
+          const meaning = (parts.slice(1).join(' ') || '').trim();
+          if (term) {
+            item.words.push({
+              id: 'w-' + Date.now() + '-' + idx,
+              term,
+              meaning: meaning || '(뜻 입력 필요)',
+              example: '',
+              learned: false
+            });
+            added++;
+          }
+        });
+        if (added > 0) {
+          saveState();
+          document.getElementById('bulkPasteTextarea').value = '';
+          document.getElementById('bulkPasteBox').classList.add('hidden');
+          render();
+          renderItemDrawer();
+          showToast(`📋 ${added}개의 단어가 단어장에 일괄 추가되었습니다.`);
+        }
+      });
+
+      document.getElementById('singleWordForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const item = state.items.find(i => i.id === activeDrawerItemId);
+        if (!item) return;
+        const term = document.getElementById('wordTermInput').value.trim();
+        const meaning = document.getElementById('wordMeaningInput').value.trim();
+        const example = document.getElementById('wordExampleInput').value.trim();
+        if (!term || !meaning) return;
+        if (!Array.isArray(item.words)) item.words = [];
+        item.words.unshift({
+          id: 'w-' + Date.now(),
+          term,
+          meaning,
+          example,
+          learned: false
+        });
+        saveState();
+        document.getElementById('singleWordForm').reset();
+        render();
+        renderItemDrawer();
+      });
+
+      document.querySelectorAll('.word-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeWordFilter = btn.getAttribute('data-wfilter');
+          renderItemDrawer();
+        });
+      });
+
+      document.getElementById('resetWordsLearnedBtn').addEventListener('click', () => {
+        const item = state.items.find(i => i.id === activeDrawerItemId);
+        if (!item || !Array.isArray(item.words)) return;
+        item.words.forEach(w => { w.learned = false; });
+        saveState();
+        render();
+        renderItemDrawer();
+        showToast('↺ 모든 단어의 암기 체크를 해제했습니다.');
+      });
+
+      // Initial render
+      updateAiKeyStatusDot();
+      applyAutoShift(true);
+      render();
+    })();
+  </script>
+</body>
+</html>
