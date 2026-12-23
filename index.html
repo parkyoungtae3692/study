@@ -569,7 +569,21 @@
       ];
 
       function getDefaultTodayStr() {
-        return '2026-12-06';
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function getNowDateTimeLocalStr() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        return `${y}-${m}-${d}T${hh}:${mm}`;
       }
 
       function createDefaultState() {
@@ -675,6 +689,7 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.books) && Array.isArray(parsed.items)) {
+              parsed.simDate = getDefaultTodayStr();
               return parsed;
             }
           }
@@ -1807,10 +1822,25 @@ lets(
         document.getElementById('drawerBookBadge').textContent = `${book.icon} ${book.name}`;
         document.getElementById('drawerItemTitle').textContent = item.title;
         document.getElementById('drawerItemMeta').innerHTML = `
-          <span>시작: ${item.startDateTime.replace('T', ' ')}</span>
+          <label class="inline-flex items-center gap-1.5 bg-[#f7f7f5] border notion-border rounded-md px-2 py-1">
+            <span class="font-medium text-[#37352f]">학습 시작:</span>
+            <input id="drawerStartDateInput" type="datetime-local" value="${escapeHtml(item.startDateTime)}" class="bg-white border notion-border rounded px-1.5 py-0.5 text-[11px] text-[#37352f] focus:outline-none focus:ring-1 focus:ring-[#2383e2]" />
+            <button id="drawerSaveStartDateBtn" type="button" class="px-1.5 py-0.5 text-[11px] bg-[#2383e2] hover:bg-[#1a6fc4] text-white rounded font-medium">변경</button>
+          </label>
           ${item.shiftedDays > 0 ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">+${item.shiftedDays}일 순연됨</span>` : ''}
           ${book.isVocab ? '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-semibold">영단어 줄무늬 적용</span>' : ''}
         `;
+
+        document.getElementById('drawerSaveStartDateBtn').addEventListener('click', () => {
+          const newVal = document.getElementById('drawerStartDateInput').value;
+          if (!newVal) return;
+          item.startDateTime = newVal;
+          item.shiftedDays = 0;
+          saveState();
+          render();
+          renderItemDrawer();
+          showToast('📅 학습 시작일이 변경되고 복습 일정(1시간~30일)이 다시 계산되었습니다.');
+        });
 
         // Steps bar inside drawer
         const stepsBar = document.getElementById('drawerStepsBar');
@@ -1955,7 +1985,7 @@ lets(
       function openStudyModal() {
         const select = document.getElementById('studyBookSelect');
         select.innerHTML = state.books.map(b => `<option value="${b.id}" ${state.selectedBookId === b.id ? 'selected' : ''}>${b.icon} ${escapeHtml(b.name)} ${b.isVocab ? '(영단어)' : ''}</option>`).join('');
-        document.getElementById('studyStartInput').value = `${state.simDate}T13:50`;
+        document.getElementById('studyStartInput').value = getNowDateTimeLocalStr();
         document.getElementById('studyModal').classList.remove('hidden');
         document.getElementById('studyModal').classList.add('flex');
       }
